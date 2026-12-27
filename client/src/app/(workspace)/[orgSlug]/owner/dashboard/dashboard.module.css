@@ -1,0 +1,387 @@
+.grid {
+  display: grid;
+  min-width: 0;
+  padding-block: 16px 27px;
+  color: #f7faf8;
+  font-size: clamp(14px, 0.88vw, 16px);
+  line-height: 1.35;
+  gap: 16px;
+}
+
+.grid :is(a, button, select) {
+  color: #fff;
+}
+
+.card {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 11px;
+  background: linear-gradient(135deg, var(--surface-light), var(--surface) 45%, var(--surface-light));
+  overflow: hidden;
+}
+
+.green {
+  --surface: #04110c;
+  --surface-light: #061c14;
+  --icon-surface: #03462c;
+  --icon-color: #48ffc0;
+}
+
+.blue {
+  --surface: #041117;
+  --surface-light: #051924;
+  --icon-surface: #094060;
+  --icon-color: #24cdfb;
+}
+
+.purple {
+  --surface: #100c14;
+  --surface-light: #1b1022;
+  --icon-surface: #482559;
+  --icon-color: #f185f8;
+}
+
+.gold {
+  --surface: #151106;
+  --surface-light: #211a06;
+  --icon-surface: #554006;
+  --icon-color: #ffd429;
+}
+
+.icon {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 60px;
+  height: 60px;
+  place-items: center;
+  border-radius: 13px;
+  background-color: var(--icon-surface);
+  box-shadow: inset 0 6px 15px color-mix(in srgb, var(--icon-color) 10%, transparent);
+  color: var(--icon-color);
+}
+
+.icon svg {
+  width: 36px;
+  height: 36px;
+}
+
+.setup {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 26px;
+  min-height: 88px;
+  padding: 11px 24px;
+}
+
+.setup .icon {
+  width: 66px;
+  height: 63px;
+}
+
+.setupTitle {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+
+.setupButton {
+  position: relative;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: 21px;
+  border-radius: 15px;
+  background: #047857;
+  transition: background-color .16s ease;
+}
+
+.setupButton:hover {
+  background: #065f46;
+  text-decoration: none;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.metric {
+  display: flex;
+  align-items: center;
+  min-height: 111px;
+  gap: clamp(12px, 1.15vw, 21px);
+  padding: 14px clamp(13px, 1.15vw, 21px);
+  transition: border-color .18s ease;
+}
+
+.metric:hover {
+  border-color: rgb(255 255 255 / 20%);
+}
+
+.metric:focus-visible {
+  outline: 2px solid var(--icon-color);
+  outline-offset: -4px;
+}
+
+.metric .icon {
+  width: clamp(48px, 4vw, 68px);
+  height: clamp(48px, 4vw, 68px);
+}
+
+.metric .icon svg {
+  width: 60%;
+  height: 60%;
+}
+
+.metricValue {
+  font-size: clamp(21px, 1.43vw, 27px);
+  font-weight: 700;
+  letter-spacing: -0.036em;
+  line-height: 1.15;
+  margin-block: 5px 3px;
+  overflow-wrap: anywhere;
+}
+
+.cash {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(14px, 1.2vw, 22px);
+  min-height: 150px;
+  padding: 14px clamp(14px, 1.15vw, 21px);
+  --surface-light: #091713;
+  --surface: #061310;
+}
+
+.cardTitle {
+  font-size: clamp(19px, 1.18vw, 22px);
+  line-height: 1.2;
+  letter-spacing: -0.031em;
+  font-weight: 700;
+}
+
+.cashContent {
+  position: relative;
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 16px;
+}
+
+.period {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-width: 164px;
+  font-weight: 600;
+}
+
+.periodField {
+  position: relative;
+  display: block;
+  margin-top: 6px;
+}
+
+.periodField svg {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.period select {
+  display: block;
+  width: 100%;
+  height: 40px;
+  appearance: none;
+  padding-inline: 12px 36px;
+  background: #0b1110;
+  border: 1px solid #39443f;
+  border-radius: 12px;
+  color-scheme: dark;
+}
+
+.cashDetails {
+  min-width: 0;
+}
+
+.cashEmpty {
+  max-width: 640px;
+}
+
+.briefing {
+  border-top: 1px solid #34423b;
+  margin-top: 9px;
+  padding-top: 9px;
+}
+
+.detailsGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.detail {
+  min-height: 124px;
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(14px, 1.2vw, 22px);
+  padding: 13px clamp(14px, 1.15vw, 21px);
+}
+
+.detail:nth-child(n + 3) {
+  min-height: 175px;
+}
+
+.detail[data-detail="recent"] {
+  --surface: #0d0b10;
+  --surface-light: #15101a;
+}
+
+.activity {
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+  padding-bottom: 12px;
+}
+
+.activity li {
+  border-top: 1px solid #ffffff24;
+  padding-block: 10px;
+}
+
+.activity li > p {
+  color: #ffffffb8;
+  font-size: 0.875em;
+  margin-bottom: 3px;
+}
+
+.art {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+.art[data-art="setup"] {
+  right: 0;
+  bottom: -1px;
+  width: 46%;
+  height: 100%;
+  filter: saturate(1.5) brightness(1.25);
+}
+
+.art[data-art="cash"] {
+  bottom: 0;
+  right: 19.5%;
+  width: 34%;
+  height: 78%;
+  filter: saturate(1.5) brightness(1.3);
+}
+
+.art[data-art="inbox"] {
+  right: 3%;
+  bottom: -2px;
+  width: 112px;
+  height: 67px;
+}
+
+.art[data-art="collections"] {
+  right: 3%;
+  bottom: 0;
+  width: 36%;
+  height: 66px;
+}
+
+.art[data-art="collectionsWave"] {
+  right: 0;
+  bottom: 2px;
+  width: 40%;
+  height: 33px;
+}
+
+.art[data-art="forecast"] {
+  right: 0;
+  bottom: 0;
+  width: 93%;
+  height: 94px;
+  filter: saturate(1.65) brightness(1.35);
+}
+
+.art[data-art="recent"] {
+  right: 2.5%;
+  bottom: 16px;
+  width: 118px;
+  height: 103px;
+  opacity: 0.15;
+}
+
+.art[data-art="inbox"],
+.art[data-art="recent"],
+.art[data-art="collections"] {
+  background-size: contain;
+  background-position: right bottom;
+}
+
+@media (max-width: 1199px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1399px) {
+  .art[data-art="cash"] {
+    opacity: .58;
+    width: 30%;
+  }
+}
+
+@media (max-width: 767px) {
+  .detailsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .art[data-art="cash"] {
+    opacity: 0.3;
+  }
+}
+
+@media (max-width: 540px) {
+  .metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .cashContent {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .period {
+    grid-column: 1;
+    grid-row: auto;
+    min-width: 0;
+    width: fit-content;
+  }
+
+  .icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+  }
+
+  .icon svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .art[data-art="collections"],
+  .art[data-art="collectionsWave"],
+  .art[data-art="inbox"] {
+    opacity: .35;
+  }
+
+}

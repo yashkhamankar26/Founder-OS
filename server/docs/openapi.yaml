@@ -1,0 +1,788 @@
+openapi: 3.1.0
+info:
+  title: Founder OS API
+  version: 1.0.0
+  description: Organization endpoints are also available under the legacy `/workspaces` path.
+servers:
+  - url: http://localhost:4000/api/v1
+security:
+  - sessionCookie: []
+paths:
+  /auth/register:
+    post:
+      summary: Register and request an email verification code
+      security:
+        - founderClient: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 120 }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 10, maxLength: 128 }
+                workspace: { type: string }
+      responses:
+        '202': { description: Registration request accepted }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/resend-verification:
+    post:
+      summary: Request a new verification code in the registration browser
+      security:
+        - founderClient: []
+      requestBody: { $ref: '#/components/requestBodies/Email' }
+      responses:
+        '202': { description: Request accepted }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/verify-email:
+    post:
+      summary: Verify an email address with a one-time code
+      security:
+        - founderClient: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code]
+              properties:
+                email: { type: string, format: email }
+                code: { type: string, pattern: '^[0-9]{6}$' }
+      responses:
+        '200': { description: Email verified and owner setup eligibility returned }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/organization-setup:
+    get:
+      summary: Check whether the verified browser can create an organization
+      security:
+        - {}
+        - organizationSetupCookie: []
+      responses:
+        '200': { description: Setup availability }
+    post:
+      summary: Create the verified owner's organization before sign-in
+      security:
+        - organizationSetupCookie: []
+          founderClient: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [company, businessType, industry, organizationSize, country, timeZone]
+              properties:
+                company: { type: string, minLength: 1, maxLength: 200 }
+                businessType: { type: string }
+                industry: { type: string }
+                organizationSize: { type: string }
+                country: { type: string, pattern: '^[A-Z]{2}$' }
+                timeZone: { type: string, description: IANA time zone }
+                domain: { type: string }
+                logo: { type: [string, 'null'], maxLength: 2700000, description: Raster image data URL }
+      responses:
+        '200': { description: Organization saved }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/forgot-password:
+    post:
+      summary: Request a password reset code
+      security:
+        - founderClient: []
+      requestBody: { $ref: '#/components/requestBodies/Email' }
+      responses:
+        '202': { description: Request accepted }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/reset-password:
+    post:
+      summary: Change the password using a reset code
+      security:
+        - founderClient: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code, password]
+              properties:
+                email: { type: string, format: email }
+                code: { type: string, pattern: '^[0-9]{6}$' }
+                password: { type: string, minLength: 10, maxLength: 128 }
+      responses:
+        '200': { description: Password reset and previous sessions revoked }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/login:
+    post:
+      summary: Start a session and activate pending invitations for a verified email address
+      security:
+        - founderClient: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 1, maxLength: 128 }
+                workspace: { type: string, maxLength: 80 }
+      responses:
+        '200': { description: 'Account and available organizations, with an HTTP-only session cookie' }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/logout:
+    post:
+      summary: End the current session
+      security:
+        - founderClient: []
+      responses:
+        '200': { description: Signed out }
+  /auth/me:
+    get:
+      summary: Read the signed-in account and its organizations
+      responses:
+        '200': { description: Account and available organizations }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/sessions:
+    get:
+      summary: List active sessions
+      responses:
+        '200': { description: Active sessions }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Revoke every other session
+      security:
+        - sessionCookie: []
+          founderClient: []
+      responses:
+        '200': { description: Number of revoked sessions }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/sessions/{sessionId}:
+    delete:
+      summary: Revoke a session
+      security:
+        - sessionCookie: []
+          founderClient: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Session revoked }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/password:
+    post:
+      summary: Change the signed-in account password
+      security:
+        - sessionCookie: []
+          founderClient: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, password]
+              properties:
+                currentPassword: { type: string, minLength: 1, maxLength: 128 }
+                password: { type: string, minLength: 10, maxLength: 128 }
+      responses:
+        '200': { description: Password changed and sessions invalidated }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    get:
+      summary: Read the organization and the signed-in member's role
+      responses:
+        '200': { description: Organization details }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/state:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    get:
+      summary: Read all organization resources visible to the current member
+      responses:
+        '200': { description: 'Organization, visible versioned resources, roleCatalog for members who can view the team, and an owner-only weeklyBriefing' }
+        default: { $ref: '#/components/responses/Error' }
+    patch:
+      summary: Atomically update versioned resources
+      description: Owners can write the roles resource with custom role definitions. To assign a custom role, set a team member's role to its ID. Limited access allows reading the module, and full access allows changes within that module. Role administration and ownership remain owner-only.
+      security:
+        - sessionCookie: []
+          founderClient: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changes]
+              properties:
+                changes:
+                  type: array
+                  minItems: 1
+                  maxItems: 12
+                  items:
+                    type: object
+                    required: [resource, value, version]
+                    properties:
+                      resource: { $ref: '#/components/schemas/Resource' }
+                      version: { type: integer, minimum: 0 }
+                      value: { description: Validated according to the selected resource }
+      responses:
+        '200': { description: Updated organization and its visible resources }
+        '409': { $ref: '#/components/responses/Error' }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/employee-profile:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    get:
+      summary: Read the signed-in employee's profile and workspace role
+      responses:
+        '200': { description: Employee profile }
+        default: { $ref: '#/components/responses/Error' }
+    patch:
+      summary: Save the signed-in employee's phone and location
+      security:
+        - sessionCookie: []
+          founderClient: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, location]
+              properties:
+                phone: { type: string, maxLength: 30 }
+                location: { type: string, maxLength: 120 }
+      responses:
+        '200': { description: Updated employee profile }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/employee-notifications:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    get:
+      summary: List the signed-in employee's expense notifications
+      responses:
+        '200': { description: Expense submission, approval decision, and reimbursement events with read status }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/employee-notifications/read:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    patch:
+      summary: Mark the employee's notifications as read
+      security:
+        - sessionCookie: []
+          founderClient: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids:
+                  description: Omit to mark all current notifications as read.
+                  type: array
+                  maxItems: 100
+                  items: { type: string }
+      responses:
+        '200': { description: Updated notification list }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/expense-reimbursements:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    get:
+      summary: List the signed-in employee's approved reimbursable claims
+      responses:
+        '200': { description: Approved claims with recorded reimbursement amounts and dates where available }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/expense-submissions/draft:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    get:
+      summary: Read the signed-in employee's private draft and form options
+      responses:
+        '200': { description: The draft or null, active expense categories, and the employee's previously used project names }
+        default: { $ref: '#/components/responses/Error' }
+    patch:
+      summary: Save the signed-in employee's private draft
+      security:
+        - sessionCookie: []
+          founderClient: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmployeeExpenseDraftInput' }
+      responses:
+        '200': { description: Saved draft and new revision }
+        '409': { $ref: '#/components/responses/Error' }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/expense-submissions:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    post:
+      summary: Submit a pending employee expense for approval
+      security:
+        - sessionCookie: []
+          founderClient: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/EmployeeExpenseDraftInput'
+                - type: object
+                  required: [submissionId]
+                  properties:
+                    submissionId: { type: string, format: uuid, description: Reuse the same ID when retrying a submission. }
+      responses:
+        '201': { description: Submitted expense ID }
+        '409': { $ref: '#/components/responses/Error' }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/expenses/{expenseId}/withdraw:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - name: expenseId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      summary: Withdraw a pending expense submitted by the signed-in employee
+      security:
+        - sessionCookie: []
+          founderClient: []
+      responses:
+        '200': { description: Withdrawn expense ID }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/expenses/{expenseId}/receipt:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - name: expenseId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      summary: Download an expense receipt as the claimant or an authorized reviewer
+      responses:
+        '200':
+          description: Receipt download with a verified PDF or image media type, or binary for an unrecognized file
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+            image/webp:
+              schema: { type: string, format: binary }
+            image/gif:
+              schema: { type: string, format: binary }
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/notifications:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    get:
+      summary: List recent notifications for the signed-in workspace owner
+      responses:
+        '200': { description: Notification items and unread count }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/notifications/read:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    patch:
+      summary: Mark selected owner notifications or the entire inbox as read
+      security:
+        - sessionCookie: []
+          founderClient: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+      responses:
+        '200': { description: Updated notification items and unread count }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/notifications/{notificationId}/review:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - name: notificationId
+        in: path
+        required: true
+        schema: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+    post:
+      summary: Approve or decline the pending expense attached to an owner notification
+      security:
+        - sessionCookie: []
+          founderClient: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [status]
+                  additionalProperties: false
+                  properties:
+                    status: { type: string, enum: [Approved] }
+                - type: object
+                  required: [status, reason]
+                  additionalProperties: false
+                  properties:
+                    status: { type: string, enum: [Rejected] }
+                    reason: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        '200': { description: Updated notification items and unread count }
+        '409': { $ref: '#/components/responses/Error' }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/notifications/{notificationId}/receipt:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - name: notificationId
+        in: path
+        required: true
+        schema: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+    get:
+      summary: Download a receipt attached to an owner expense notification
+      responses:
+        '200':
+          description: Receipt attachment
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/logo:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - name: v
+        in: query
+        description: Logo version from the organization state
+        schema: { type: integer, minimum: 1 }
+    get:
+      summary: Read the saved logo as an active organization member
+      responses:
+        '200':
+          description: Organization logo
+          content:
+            image/png:
+              schema: { type: string, format: binary }
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/webp:
+              schema: { type: string, format: binary }
+            image/gif:
+              schema: { type: string, format: binary }
+        '404': { $ref: '#/components/responses/Error' }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/access:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    get:
+      summary: Read the current member's role, resource grants, and expense scope
+      responses:
+        '200': { description: Current role and effective access }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/records/{resource}:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - name: resource
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Resource' }
+    get:
+      summary: Read one versioned resource
+      responses:
+        '200': { description: Resource value and version }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/accounts:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    get:
+      summary: List accounts visible to finance roles and the owner
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100000, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+      responses:
+        '200': { description: 'Account items, page number, page size, and total count' }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/transfers:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    post:
+      summary: Post or schedule an account transfer
+      security:
+        - sessionCookie: []
+          founderClient: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, fromId, toId, amount, date]
+              properties:
+                id: { type: string, minLength: 1, maxLength: 100 }
+                fromId: { type: string }
+                toId: { type: string }
+                amount: { type: number, exclusiveMinimum: 0 }
+                date: { type: string, format: date }
+                purpose: { type: string }
+                rail: { type: string }
+                notes: { type: string }
+                schedule: { type: boolean, default: false }
+      responses:
+        '200': { description: Transfer posted or scheduled }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/reports/{id}/download:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - $ref: '#/components/parameters/RecordId'
+    get:
+      summary: Download a generated report
+      responses:
+        '200':
+          description: Report CSV
+          content:
+            text/csv:
+              schema: { type: string }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/workflows:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    get:
+      summary: Read authorized setup, collections, cash planning and dashboard data
+      parameters:
+        - { name: cutoff, in: query, schema: { type: string, format: date } }
+        - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 366, default: 30 } }
+      responses:
+        '200': { description: Workspace data scoped by module permissions }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/workflows/ageing:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    get:
+      summary: Export outstanding receivables at the selected cutoff
+      parameters:
+        - { name: cutoff, in: query, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Receivables ageing CSV }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/workflows/actions:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    post:
+      summary: Apply a setup, forecast, collections or payment action
+      description: Payments and reviewed reminders use client-generated IDs for retry protection. Sending a new reminder requires a review token.
+      security:
+        - sessionCookie: []
+          founderClient: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [setup, obligation, cover-obligation, scenario, apply-date, opening-date, approval-limit, follow-up, payment, reminder, retry-reminder]
+      responses:
+        '200': { description: Action accepted }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/workflows/imports/preview:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    post:
+      summary: Validate mapped CSV records and identify workspace duplicates
+      security:
+        - sessionCookie: []
+          founderClient: []
+      requestBody:
+        $ref: '#/components/requestBodies/MappedCsv'
+      responses:
+        '200': { description: Preview with record-level validation and duplicate results }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/workflows/imports/commit:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    post:
+      summary: Commit the valid included CSV records atomically
+      security:
+        - sessionCookie: []
+          founderClient: []
+      requestBody:
+        $ref: '#/components/requestBodies/MappedCsv'
+      responses:
+        '200': { description: Imported record count and whether the batch was already committed }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/workflows/reminders/review:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    post:
+      summary: Review reminder content and resolve the billing recipient
+      security:
+        - sessionCookie: []
+          founderClient: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [invoiceId, subject, body]
+              properties:
+                invoiceId: { type: string, maxLength: 120 }
+                subject: { type: string, maxLength: 180 }
+                body: { type: string, maxLength: 4000 }
+      responses:
+        '200': { description: Verified recipient, reviewed content and review token }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/invoices/{id}/reminder:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - $ref: '#/components/parameters/RecordId'
+    post:
+      deprecated: true
+      summary: Redirect callers to reviewed Collections reminders
+      security:
+        - sessionCookie: []
+          founderClient: []
+      responses:
+        '409': { description: Use the Collections reminder review and send flow }
+        default: { $ref: '#/components/responses/Error' }
+  /organizations/{orgId}/team/{id}/resend:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - $ref: '#/components/parameters/RecordId'
+    post:
+      summary: Resend a pending organization invitation
+      security:
+        - sessionCookie: []
+          founderClient: []
+      responses:
+        '200': { description: Invitation sent }
+        default: { $ref: '#/components/responses/Error' }
+components:
+  requestBodies:
+    MappedCsv:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [type, rows]
+            properties:
+              type: { type: string, enum: [customers, invoices, bank] }
+              accountId: { type: string }
+              fileName: { type: string, maxLength: 200 }
+              rows:
+                type: array
+                minItems: 1
+                maxItems: 300
+                items:
+                  type: object
+                  required: [row, values]
+                  properties:
+                    row: { type: integer, minimum: 2 }
+                    values: { type: array, maxItems: 8, items: { type: string, maxLength: 500 } }
+              excluded: { type: array, maxItems: 300, items: { type: integer, minimum: 2 } }
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: founder_os_session }
+    organizationSetupCookie: { type: apiKey, in: cookie, name: founder_os_organization_setup }
+    founderClient:
+      type: apiKey
+      in: header
+      name: X-Founder-Client
+      description: Send the value `1` for requests that change state.
+  parameters:
+    OrganizationId:
+      name: orgId
+      in: path
+      required: true
+      schema: { type: string, pattern: '^[a-z][a-z0-9-]{1,79}$' }
+    RecordId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+  requestBodies:
+    Email:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [email]
+            properties:
+              email: { type: string, format: email }
+  responses:
+    Error:
+      description: The request could not be completed
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  code: { type: string }
+                  message: { type: string }
+              requestId: { type: string }
+  schemas:
+    EmployeeExpenseDraftInput:
+      type: object
+      required: [fields, revision]
+      properties:
+        revision: { type: [string, 'null'], format: uuid, description: Current draft revision or null for the first save. }
+        resubmitId: { type: string, description: ID of the employee's rejected expense when resubmitting. }
+        fields:
+          type: object
+          required: [title, date, category, amount, method, project, notes]
+          description: Title, date, category, positive amount, and payment method are required for submission. Drafts may contain empty values.
+          properties:
+            title: { type: string, maxLength: 200 }
+            date: { type: string, description: YYYY-MM-DD or an empty draft value. }
+            category: { type: string, maxLength: 120 }
+            amount: { type: string, description: INR decimal amount with up to two decimal places. }
+            method: { type: string, maxLength: 120 }
+            project: { type: string, maxLength: 120 }
+            notes: { type: string, maxLength: 500 }
+        receipt:
+          type: object
+          required: [kind]
+          description: Omit to save without a receipt. Upload provides name and data. Draft reuses the saved receipt. Previous reuses a receipt on the rejected claim.
+          properties:
+            kind: { type: string, enum: [upload, draft, previous] }
+            name: { type: string }
+            data: { type: string, description: Base64 data URL for a PDF, PNG, or JPEG of up to 10 MB. }
+    Resource:
+      type: string
+      enum: [customers, invoices, invoiceDetails, expenses, transactions, reports, accounts, scheduledTransfers, categories, reconciliation, imports, settings, team, roles, profile, notifications, paymentDrafts]

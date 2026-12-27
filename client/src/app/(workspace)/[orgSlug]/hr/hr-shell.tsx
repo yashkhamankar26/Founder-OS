@@ -1,0 +1,398 @@
+"use client";
+
+import Link from "next/link";
+import { WorkspaceBrand } from "@/components/layouts/workspace-brand";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  Bell,
+  CalendarDots,
+  CaretDown,
+  ChartBar,
+  CheckSquare,
+  Clock,
+  Database,
+  FileText,
+  Gear,
+  House,
+  Lightning,
+  MagnifyingGlass,
+  Megaphone,
+  Question,
+  Rocket,
+  Sparkle,
+  TreeStructure,
+  Umbrella,
+  User,
+  UserList,
+  Users,
+  type Icon,
+} from "@phosphor-icons/react";
+import { api, errorMessage, workspaceHome } from "@/lib/api";
+import {
+  getAccount,
+  getWorkspace,
+  logoutWorkspace,
+} from "@/lib/workspace-state";
+import { WorkspaceAvatar } from "@/components/ui/avatar";
+
+export const links: [string, [string, string, Icon][]][] = [
+  [
+    "Workspace",
+    [
+      ["dashboard", "HR Dashboard", House],
+      ["employees", "Employees", Users],
+      ["structure", "Organization Structure", TreeStructure],
+      ["attendance", "Attendance", CalendarDots],
+      ["shifts", "Shifts & Scheduling", Clock],
+      ["leave", "Leave Management", Umbrella],
+      ["payroll", "Payroll & Salary", Database],
+      ["recruitment", "Recruitment", UserList],
+      ["onboarding", "Onboarding & Offboarding", Rocket],
+      ["performance", "Performance", ChartBar],
+      ["requests", "Requests & Approvals", CheckSquare],
+      ["announcements", "Announcements & Documents", Megaphone],
+      ["reports", "HR Reports", FileText],
+    ],
+  ],
+  [
+    "Intelligence & Automation",
+    [
+      ["automations", "Automation Centre", Lightning],
+      ["ai", "Founder AI", Sparkle],
+    ],
+  ],
+  [
+    "General",
+    [
+      ["notifications", "Notifications", Bell],
+      ["settings", "HR Settings", Gear],
+      ["profile", "My Profile", User],
+    ],
+  ],
+];
+type Day = { day: string; present: number; absent: number; leave: number };
+type Data = {
+  designations: { name: string; description: string; department: string; level: string; active: boolean }[];
+  departments: { name: string; description: string; head: string; created: string; archived: boolean }[];
+  today: string;
+  week: Day[];
+  days: string[];
+  current: Day;
+  total: number;
+  requests: number;
+  positions: number;
+  actions: number[];
+  version: number;
+  members: {
+    avatar?: string;
+    email?: string;
+    employeeId?: string;
+    title?: string;
+    joined?: string;
+    manager?: string;
+    managerId?: string;
+    location?: string;
+    employment?: string;
+    documents?: { name: string; verified: boolean }[];
+    history?: { at: string; detail: string }[];
+    id: string;
+    name: string;
+    department?: string;
+    status: string;
+    role: string;
+  }[];
+  records: {
+    id: string;
+    kind: string;
+    employee?: string;
+    detail: string;
+    presence?: string;
+    status: string;
+    day: string;
+  }[];
+};
+const HR = createContext<{
+  data: Data;
+  base: string;
+  setStart: (day: string) => void;
+  submit: (change: unknown) => Promise<void>;
+  refresh: () => Promise<void>;
+} | null>(null);
+export function useHr() {
+  return useContext(HR)!;
+}
+export const panel = "rounded-xl border border-[#363b40] bg-[#121619]";
+export const control =
+  "rounded-[10px] border border-[#3b4146] bg-[#171b1f] px-3 py-2 text-white";
+
+export default function HrLayout({ children }: { children: ReactNode }) {
+  const workspace = getWorkspace()!;
+  const account = getAccount()!;
+  const router = useRouter();
+  const path = usePathname();
+  const base = "/" + encodeURIComponent(workspace.slug) + "/hr/";
+  const page = path.split("/")[3];
+  const employee = useSearchParams().get("employee");
+  const paramsForPage = useSearchParams();
+  const structure = paramsForPage.get("view");
+  const [expanded, setExpanded] = useState(page === "structure");
+  const submenu = [["departments", "Departments"], ["designation", "Designations"], ["reporting", "Team & Reporting"]];
+  const addingEmployee = paramsForPage.has("add");
+  const endpoint = "/workspaces/" + encodeURIComponent(workspace.slug) + "/hr";
+  const [data, setData] = useState<Data>();
+  const [start, setStart] = useState("");
+  const params = new URLSearchParams();
+  if (start) params.set("start", start);
+  if ((page === "employees" && !employee) || page === "structure") params.set("photos", "1");
+  const dataUrl = params.size ? endpoint + "?" + params : endpoint;
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [menu, setMenu] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    let active = true;
+    const load = () =>
+      api<Data>(dataUrl)
+        .then((value) => {
+          if (active) {
+            setData(value);
+            setError("");
+          }
+        })
+        .catch((reason) => {
+          if (active) setError(errorMessage(reason));
+        });
+    void load();
+    window.addEventListener("focus", load);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", load);
+    };
+  }, [dataUrl]);
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchInput.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
+  async function submit(change: unknown) {
+    if (!data) return;
+    const result = await api<{ warning?: string }>(endpoint, "POST", {
+      change,
+      version: data.version,
+    });
+    setData(await api<Data>(dataUrl));
+    setError(result.warning ?? "");
+  }
+  const refresh = async () => setData(await api<Data>(dataUrl));
+  const items = links.flatMap(([, entries]) => entries);
+  const initials = account.user.name
+    .split(" ")
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+  const avatar = (
+    <WorkspaceAvatar size={40} className="bg-[#e2f1e7] text-[#18372b]">
+      {initials}
+    </WorkspaceAvatar>
+  );
+  const matches = [
+    ...items.map(([id, label]) => ({ label, href: base + id })),
+    ...(data?.members.map((row) => ({
+      label: row.name + (row.department ? " · " + row.department : ""),
+      href: base + "employees?employee=" + encodeURIComponent(row.id),
+    })) ?? []),
+  ]
+    .filter((row) =>
+      row.label.toLowerCase().includes(search.trim().toLowerCase()),
+    )
+    .slice(0, 8);
+  return (
+    <div className="min-h-dvh bg-[#090b0d] text-white [font-family:Arial,sans-serif]">
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-white/[0.09] bg-[#0b0c0c] px-[9px] py-3 lg:flex ${menu ? "flex" : "hidden"}`}
+      >
+        <div onClick={() => setMenu(false)}>
+          <WorkspaceBrand href={base + "dashboard"} className="px-2" />
+        </div>
+        <select
+          aria-label="Organization"
+          className={control + " mt-4 w-full text-sm"}
+          value={workspace.slug}
+          onChange={(event) => {
+            const selected = account.workspaces.find(
+              (row) => row.slug === event.target.value,
+            );
+            if (selected) router.push(workspaceHome(selected));
+          }}
+        >
+          {account.workspaces.map((row) => (
+            <option key={row.slug} value={row.slug}>
+              {row.name}
+            </option>
+          ))}
+        </select>
+        <nav className="hr-sidebar-nav min-h-0 flex-1 overflow-y-auto">
+          {links.map(([group, entries]) => (
+            <div key={group} className="mt-4">
+              <h2 className="mb-2 px-2 text-[10px] font-medium uppercase text-white/55">{group}</h2>
+              {entries.map(([id, label, Icon]) => id === "structure" ? (
+                <div key={id}>
+                  <div className={"flex items-center rounded-[7px] text-[12px] " + (page === id ? "bg-[#252626]" : "hover:bg-white/[0.06]")}>
+                    <Link className="flex h-[30px] flex-1 items-center gap-[9px] px-[9px]" href={base + id} onClick={() => { setExpanded(true); setMenu(false); }}><Icon size={18} />{label}</Link>
+                    <button className="p-2" aria-expanded={expanded} aria-label="Toggle Organization Structure" onClick={() => setExpanded(!expanded)}><CaretDown className={expanded ? "rotate-180" : ""} /></button>
+                  </div>
+                  {expanded && <div className="ml-4 border-l border-white/10 pl-2">{submenu.map(([key, text]) =>
+                    <Link key={key} href={base + "structure?view=" + key} onClick={() => setMenu(false)} aria-current={structure === key ? "page" : undefined}
+                      className={"block rounded-md px-3 py-2 text-xs " + (page === id && structure === key ? "bg-[#074425] text-green-300" : "hover:bg-white/10")}>•　{text}</Link>)}</div>}
+                </div>
+              ) : (
+                <Link
+                  key={id}
+                  href={base + id}
+                  onClick={() => setMenu(false)}
+                  aria-current={page === id ? "page" : undefined}
+                  className={`flex h-[30px] items-center gap-[9px] rounded-[7px] px-[9px] text-[12px] transition-colors ${page === id ? "bg-[#252626] font-medium text-white" : "text-white/85 hover:bg-white/[0.06]"}`}
+                >
+                  <Icon size={18} className="shrink-0 text-white/75" />
+                  {label}
+                  {id === "notifications" && !!data?.requests && (
+                    <span className="ml-auto size-2.5 rounded-full bg-green-400" />
+                  )}
+                </Link>
+              ))}
+            </div>
+          ))}
+        </nav>
+        <div className="mt-3 shrink-0 rounded-[9px] border border-white/10 bg-[#161717] p-2">
+        <details>
+          <summary className="flex cursor-pointer items-center gap-3">
+            {avatar}
+            <div className="min-w-0 text-[11px] leading-[1.35]">
+              <strong className="block truncate">{account.user.name}</strong>
+              {workspace.roleName}
+            </div>
+            <CaretDown className="ml-auto" />
+          </summary>
+          <Link
+            className="mt-2 block text-center text-sm"
+            href={`/${encodeURIComponent(workspace.slug)}/${workspace.role}/dashboard`}
+          >
+            Back to {workspace.role === "owner" ? "Owner" : "Employee"}{" "}
+            workspace
+          </Link>
+        </details>
+        <button type="button" data-workspace-button="secondary" onClick={logoutWorkspace}
+          className="mt-2 flex h-[27px] w-full items-center justify-center rounded-[6px] border border-white/[0.12] text-[11px] hover:bg-white/[0.06]">
+          Logout
+        </button>
+        </div>
+      </aside>
+      {menu && (
+        <button
+          aria-label="Close menu"
+          className="fixed inset-0 z-30 bg-black/60 lg:hidden"
+          onClick={() => setMenu(false)}
+        />
+      )}
+      <header className="fixed inset-x-0 top-0 z-20 flex h-14 items-center gap-3 bg-[#0e0f0f] px-5 lg:left-64">
+        <button className="lg:hidden" onClick={() => setMenu(true)}>
+          Menu
+        </button>
+        <div className="hidden text-[12px] text-white/60 md:block">
+          {page === "structure" ? <>Organization Structure　›　{submenu.find(([key]) => key === structure)?.[1] ?? "Organization Chart"}</> : page === "employees" ? <Link href={base + "employees"}>Employees　›　{employee ? data?.members.find(row => row.id === employee)?.name : addingEmployee ? "Add Employee" : paramsForPage.has("bulk") ? "Bulk Import Employees" : "Employee Directory"}</Link> : <>HR　/　{items.find(([id]) => id === page)?.[1]}</>}
+        </div>
+        <div
+          className={
+            "relative ml-auto flex h-[29px] w-full max-w-[340px] items-center gap-2 rounded-[7px] border border-white/[0.12] bg-[#191a1a] px-[9px] text-[12px] text-white/55 focus-within:border-emerald-400/60"
+          }
+        >
+          <MagnifyingGlass size={16} />
+          <input
+            ref={searchInput}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search employees, departments..."
+            className="min-w-0 flex-1 bg-transparent text-white outline-none placeholder:text-white/55"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setSearch("");
+              if (event.key === "Enter" && matches[0]) {
+                router.push(matches[0].href);
+                setSearch("");
+              }
+            }}
+          />
+          <kbd className="hidden rounded bg-white/[0.07] px-1.5 py-0.5 text-[10px] sm:block">
+            Ctrl K
+          </kbd>
+          {search && (
+            <div className={panel + " absolute inset-x-0 top-full p-2"}>
+              {matches.map((row) => (
+                <Link
+                  key={row.href}
+                  className="block p-2 hover:bg-white/10"
+                  href={row.href}
+                  onClick={() => setSearch("")}
+                >
+                  {row.label}
+                </Link>
+              ))}
+              {!matches.length && "No matches"}
+            </div>
+          )}
+        </div>
+        <Link
+          aria-label="Notifications"
+          href={base + "notifications"}
+          className="relative grid size-8 shrink-0 place-items-center text-white/70 hover:text-white"
+        >
+          <Bell size={20} />
+          {!!data?.requests && (
+            <span className="absolute right-1 top-1 size-2.5 rounded-full bg-[#18cc83] ring-2 ring-[#0e0f0f]" />
+          )}
+        </Link>
+        <button
+          aria-label="Help"
+          className="grid size-8 shrink-0 place-items-center text-white/70 hover:text-white"
+          onClick={() =>
+            alert(
+              "Use Quick Actions to invite employees, record attendance and review leave. Select a week to see attendance history.",
+            )
+          }
+        >
+          <Question size={19} />
+        </button>
+        <Link href={base + "profile"} aria-label="My Profile">
+          <WorkspaceAvatar size={28} className="bg-[#a994df] text-white">{initials}</WorkspaceAvatar>
+        </Link>
+      </header>
+      <main className="fixed inset-x-0 bottom-0 top-14 overflow-y-auto px-5 pb-6 lg:left-64">
+        {error && (
+          <p role="alert" className="mb-3 text-red-300">
+            {error}
+          </p>
+        )}
+        {data ? (
+          <HR.Provider value={{ data, base, setStart, submit, refresh }}>
+            {children}
+          </HR.Provider>
+        ) : (
+          !error && "Loading HR workspace…"
+        )}
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,13 @@
+@font-face {
+  font-family: "Manage Roles Codicon";
+  src: url("/manage-roles-codicon.ttf") format("truetype");
+  font-display: block;
+}
+
+.icon {
+  display: inline-block;
+  flex-shrink: 0;
+  font-family: "Manage Roles Codicon";
+  font-weight: normal;
+  line-height: 1;
+}
