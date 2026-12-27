@@ -20,7 +20,7 @@ import {
 import { Avatar } from "@/components/ui/avatar";
 import { errorMessage } from "@/lib/api";
 import { getAccount } from "@/lib/workspace-state";
-import { control, panel, useHr } from "./hr-shell";
+import { control, panel, useHr } from "../hr-shell";
 
 const tabs = [
   ["Organization Chart", TreeStructure],
@@ -93,7 +93,7 @@ export default function OrganizationChart({ initialTab = 0 }: { initialTab?: num
         (!id && !visible.includes(parents.get(m.id)!)),
     );
   const href = (m: Member) =>
-    base + "employees?employee=" + encodeURIComponent(m.id);
+    base + "employees/" + encodeURIComponent(m.id);
   const role = (m: Member) => m.title || m.role;
   const positions = data.records.filter((r) => r.kind === "position");
   const managerIds = new Set([...parents.values()].map((m) => m.id));
@@ -356,7 +356,7 @@ export default function OrganizationChart({ initialTab = 0 }: { initialTab?: num
         {tabs.map(([label, Icon], i) => (
           <Link
             key={label}
-            href={base + "structure" + ["", "?view=positions", "?view=departments", "?view=reporting"][i]}
+            href={base + "structure" + ["", "/positions", "/departments", "/reporting-lines"][i]}
             className={
               control +
               " flex items-center gap-2 px-5 " +

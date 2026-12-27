@@ -1,16 +1,17 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { Briefcase, Buildings, CaretLeft, CaretRight, DotsThreeVertical, MagnifyingGlass, PauseCircle, Plus, Stack, TreeStructure, User, Users, ArrowsDownUp } from "@phosphor-icons/react";
 import { errorMessage } from "@/lib/api";
-import { control, panel, useHr } from "./hr-shell";
+import { activeDepartments, control, panel, useHr } from "../../hr-shell";
 
-const levels = ["L1 · Junior", "L2 · Mid", "L3 · Senior", "L4 · Lead", "L5 · Executive"];
+export const levels = ["L1 · Junior", "L2 · Mid", "L3 · Senior", "L4 · Lead", "L5 · Executive"];
 const primary = "rounded-xl bg-[#00b947] px-5 py-3 font-semibold text-white disabled:opacity-50";
 const tile = "grid size-16 shrink-0 place-items-center rounded-xl bg-[#19334d] text-[#57bfff]";
 
 export default function Designations() {
-  const { data, submit } = useHr();
+  const { data, submit, base } = useHr();
   const [search, setSearch] = useState("");
   const [department, setDepartment] = useState("");
   const [level, setLevel] = useState("");
@@ -21,7 +22,7 @@ export default function Designations() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const members = data.members.filter(row => row.status === "Active");
-  const departments = [...new Set([...data.departments.filter(d => !d.archived).map(d => d.name), ...data.members.map(m => m.department || "")])].filter(Boolean);
+  const departments = activeDepartments(data);
   const names = new Set([...data.designations.map(d => d.name), ...data.members.map(m => m.title || "")].filter(Boolean));
   const rows = [...names].map(name => {
     const assigned = members.filter(m => m.title === name);
@@ -61,14 +62,14 @@ export default function Designations() {
     <header className="flex flex-wrap items-center gap-5">
       <span className={tile}><Stack size={36} /></span>
       <div className="mr-auto"><h1 className="text-[30px] font-bold leading-tight">Designations</h1><p className="text-white/80">Manage job titles, levels, and their associated departments.</p></div>
-      <button className={primary + " flex items-center gap-2"} onClick={() => setEditing("")}><Plus size={21} />Add Designation</button>
+      <Link className={primary + " flex items-center gap-2"} href={base + "structure/designations/add"}><Plus size={21} />Add Designation</Link>
     </header>
     <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">{metrics.map(([label,count,Icon]) =>
       <div key={label} className={panel + " flex items-center gap-5 p-4"}><span className={tile}><Icon size={34} /></span>
         <div>{label}<strong className="block text-[30px] leading-tight">{count}</strong></div></div>)}</div>
     {editing !== null && <form key={editing} onSubmit={submitForm} className={panel + " flex flex-wrap gap-3 p-4"}>
       <input name="name" required maxLength={120} className={control} defaultValue={current?.name} placeholder="Designation" />
-      <input name="description" maxLength={250} className={control + " flex-1"} defaultValue={current?.description} placeholder="Description" />
+      <input name="description" maxLength={500} className={control + " flex-1"} defaultValue={current?.description} placeholder="Description" />
       <select name="department" className={control} defaultValue={current?.department} aria-label="Department"><option value="">Unassigned</option>{departments.map(d => <option key={d}>{d}</option>)}</select>
       <select name="level" className={control} defaultValue={current?.level} aria-label="Level"><option value="">No level</option>{levels.map(l => <option key={l}>{l}</option>)}</select>
       <button className={primary} disabled={busy}>Save Designation</button><button type="button" className={control} onClick={() => setEditing(null)}>Cancel</button>

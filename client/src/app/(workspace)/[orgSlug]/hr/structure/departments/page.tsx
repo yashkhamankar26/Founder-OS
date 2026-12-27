@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import {
   ArrowsDownUp,
   Briefcase,
@@ -18,7 +19,7 @@ import {
 } from "@phosphor-icons/react";
 import { Avatar } from "@/components/ui/avatar";
 import { errorMessage } from "@/lib/api";
-import { control, panel, useHr } from "./hr-shell";
+import { control, panel, useHr } from "../../hr-shell";
 
 const primary = "rounded-xl bg-[#00b947] px-5 py-3 font-semibold text-white";
 const statuses = ["All", "Active", "Archived"];
@@ -26,7 +27,7 @@ const icon =
   "grid size-12 shrink-0 place-items-center rounded-xl bg-[#19334d] text-[#57bfff]";
 const icons = [Code, Users, Database, ChartBar, Megaphone, Stack];
 export default function Departments() {
-  const { data, submit } = useHr();
+  const { data, submit, base } = useHr();
   const [status, setStatus] = useState("All");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("");
@@ -123,13 +124,13 @@ export default function Departments() {
             Manage company departments, their heads and employee allocation.
           </p>
         </div>
-        <button
+        <Link
           className={primary + " flex items-center gap-2"}
-          onClick={() => setEditing("")}
+          href={base + "structure/departments/add"}
         >
           <Plus size={22} />
           Add Department
-        </button>
+        </Link>
       </header>
       <div className="grid grid-cols-2 gap-5 xl:grid-cols-4">
         {metrics.map(([label, count, Icon, color]) => (

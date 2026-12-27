@@ -17,8 +17,8 @@ import {
 } from "@phosphor-icons/react";
 import { readCsv } from "@/components/workflows/csv-import-page";
 import { ApiError, errorMessage } from "@/lib/api";
-import { EmployeeTabs } from "./employee-directory";
-import { control, panel, useHr } from "./hr-shell";
+import { EmployeeTabs } from "../employee-directory";
+import { control, panel, useHr } from "../../hr-shell";
 
 const fields = {
   name: "Employee Name",

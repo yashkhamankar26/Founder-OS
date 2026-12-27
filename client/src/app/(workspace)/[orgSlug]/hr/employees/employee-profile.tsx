@@ -32,7 +32,7 @@ import EmployeeDocuments, { type DocumentInfo } from "./employee-documents";
 import { useSearchParams } from "next/navigation";
 import { api, errorMessage } from "@/lib/api";
 import { getWorkspace } from "@/lib/workspace-state";
-import { control, panel, useHr } from "./hr-shell";
+import { activeDesignations, control, panel, useHr } from "../hr-shell";
 
 const fields = {
   name: "Full Name",
@@ -114,7 +114,7 @@ const icons = [
   ClockCounterClockwise,
 ];
 
-export default function EmployeeProfile({ id, edit = false }: { id: string; edit?: boolean }) {
+export default function EmployeeProfile({ id, edit = false, initialTab = 0 }: { id: string; edit?: boolean; initialTab?: number }) {
   const { data, base, refresh } = useHr();
   const endpoint =
     "/workspaces/" +
@@ -122,7 +122,7 @@ export default function EmployeeProfile({ id, edit = false }: { id: string; edit
     "/hr/employees/" +
     encodeURIComponent(id);
   const [employee, setEmployee] = useState<Employee>();
-  const [tab, setTab] = useState(useSearchParams().has("documents") ? 6 : 0);
+  const [tab, setTab] = useState(useSearchParams().has("documents") ? 6 : initialTab);
   const [editing, setEditing] = useState(edit);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -439,6 +439,7 @@ export default function EmployeeProfile({ id, edit = false }: { id: string; edit
               {label}
               <input
                 name={key}
+                list={key === "title" ? "employee-designations" : undefined}
                 className={control}
                 required={key === "name"}
                 defaultValue={p[key as keyof typeof fields] ?? ""}
@@ -455,6 +456,9 @@ export default function EmployeeProfile({ id, edit = false }: { id: string; edit
               />
             </label>
           ))}
+          <datalist id="employee-designations">
+            {activeDesignations(data).map(name => <option key={name} value={name} />)}
+          </datalist>
           <label className="grid gap-1">
             Documents (one per line, prefix verified items with ✓)
             <textarea

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Briefcase, CalendarDots, CaretDown, Envelope, FloppyDisk, IdentificationCard, MapPin, NotePencil, Phone, Stack, TreeStructure, UploadSimple, User, UserPlus, type Icon } from "@phosphor-icons/react";
 import { Avatar } from "@/components/ui/avatar";
 import { errorMessage } from "@/lib/api";
-import { control, panel, useHr } from "./hr-shell";
+import { activeDepartments, activeDesignations, control, panel, useHr } from "../../hr-shell";
 
 export default function AddEmployee() {
   const { data, base, submit } = useHr();
@@ -26,8 +26,8 @@ export default function AddEmployee() {
     ["employeeId", "Employee ID", IdentificationCard, "EMP-001"],
     ["email", "Work Email", Envelope, "rohit.bodalkar@technova.com"],
     ["phone", "Phone", Phone, "+91 98765 43210"],
-    ["department", "Department", TreeStructure, "Development", options("department", ["Development", "Technology", "Design", "Product", "HR", "Finance", "Operations", "Marketing"])],
-    ["title", "Designation", Briefcase, "Software Developer", options("title", ["Software Developer", "Product Manager", "HR Executive", "Financial Analyst", "UI/UX Designer"])],
+    ["department", "Department", TreeStructure, "Development", activeDepartments(data, ["Development", "Technology", "Design", "Product", "HR", "Finance", "Operations", "Marketing"])],
+    ["title", "Designation", Briefcase, "Software Developer", activeDesignations(data, ["Software Developer", "Product Manager", "HR Executive", "Financial Analyst", "UI/UX Designer"])],
     ["managerId", "Manager", User, "Select manager"],
     ["employment", "Employment Type", Stack, "Full Time", options("employment", ["Full Time", "Part Time", "Contract", "Intern"])],
     ["location", "Work Location", MapPin, "Nagpur Office", options("location", ["Nagpur Office", "Remote", "Hybrid"])],

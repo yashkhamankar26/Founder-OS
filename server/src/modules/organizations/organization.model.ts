@@ -37,9 +37,11 @@ export type Member = {
 };
 
 export type Organization = {
+  attendancePolicy?: { multipleSessions: boolean };
   hr?: import("../../routes/hr.routes.ts").HrRecord[];
-  departments?: { name: string; description: string; head: string; created: string; archived: boolean }[];
-  designations?: { name: string; description: string; department: string; level: string; active: boolean }[];
+  departments?: { name: string; code?: string; description: string; head: string; created: string; archived: boolean }[];
+  designations?: { name: string; code?: string; description: string; department: string; level: string; active: boolean }[];
+  hrTeams?: import("../../routes/hr.routes.ts").HrTeam[];
   aiAudit?: { actionId: string; user: string; tool: string; recordId: string; at: string }[];
   _id: string;
   ownerId: string;

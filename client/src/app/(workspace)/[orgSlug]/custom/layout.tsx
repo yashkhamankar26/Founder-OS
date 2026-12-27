@@ -1,5 +1,6 @@
 "use client";
 
+import PunchClock from "@/components/layouts/punch-clock";
 import Link from "next/link";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { workspaceHome } from "@/lib/api";
@@ -31,6 +32,7 @@ export default function CustomWorkspaceLayout({
           </Link>
         )}
         {workspace && <Link href={`/${encodeURIComponent(workspace.slug)}/custom/ai`} className="text-sm text-emerald-200">Founder AI</Link>}
+        <PunchClock />
         <button
           type="button"
           data-workspace-button="secondary"

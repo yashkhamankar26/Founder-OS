@@ -1,5 +1,6 @@
 "use client";
 
+import PunchClock from "@/components/layouts/punch-clock";
 import { getAccount, getWorkspace, logoutWorkspace } from "@/lib/workspace-state";
 import { WorkspaceAvatar } from "@/components/ui/avatar";
 import { WorkspaceBrand } from "@/components/layouts/workspace-brand";
@@ -259,7 +260,8 @@ export default function AdminShell({ children }: { children: ReactNode }) {
               <kbd className="shrink-0 rounded bg-white/[.08] px-1">Ctrl K</kbd>
             </label>
           </div>
-          <div className="flex shrink-0 items-center gap-2 text-[12px] text-white/65 sm:gap-3">
+          <PunchClock />
+        <div className="flex shrink-0 items-center gap-2 text-[12px] text-white/65 sm:gap-3">
             <button
               title="Notifications"
               aria-label="Notifications"

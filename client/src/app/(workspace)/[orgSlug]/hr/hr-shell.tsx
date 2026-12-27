@@ -1,5 +1,6 @@
 "use client";
 
+import PunchClock from "@/components/layouts/punch-clock";
 import Link from "next/link";
 import { WorkspaceBrand } from "@/components/layouts/workspace-brand";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -78,12 +79,14 @@ export const links: [string, [string, string, Icon][]][] = [
     ],
   ],
 ];
-type Day = { day: string; present: number; absent: number; leave: number };
+type Day = { day: string; present: number; absent: number; leave: number; late: number };
 type Data = {
-  designations: { name: string; description: string; department: string; level: string; active: boolean }[];
+  teams: { id: string; name: string; code?: string; description: string; department: string; location: string; lead: string; manager: string; members: string[]; status: string }[];
+  designations: { name: string; code?: string; description: string; department: string; level: string; active: boolean }[];
   departments: { name: string; description: string; head: string; created: string; archived: boolean }[];
   today: string;
   week: Day[];
+  attendance: (Day & { name: string; total: number })[];
   days: string[];
   current: Day;
   total: number;
@@ -115,6 +118,18 @@ type Data = {
     employee?: string;
     detail: string;
     presence?: string;
+    late?: boolean;
+    checkIn?: string;
+    checkOut?: string;
+    lateMinutes?: number;
+    issue?: string;
+    submittedAt?: string;
+    reviewedAt?: string;
+    reviewer?: string;
+    manual?: boolean;
+    location?: string;
+    proof?: { id: string; name: string; size: number };
+    at?: string;
     status: string;
     day: string;
   }[];
@@ -129,6 +144,16 @@ const HR = createContext<{
 export function useHr() {
   return useContext(HR)!;
 }
+export function activeDesignations(data: Data, extra: string[] = []) {
+  const inactive = new Set(data.designations.filter(row => !row.active).map(row => row.name.toLowerCase()));
+  return [...new Set([...data.designations.map(row => row.name), ...data.members.map(row => row.title || ""), ...extra])]
+    .filter(name => name && !inactive.has(name.toLowerCase()));
+}
+export function activeDepartments(data: Data, extra: string[] = []) {
+  const inactive = new Set(data.departments.filter(row => row.archived).map(row => row.name.toLowerCase()));
+  return [...new Set([...data.departments.map(row => row.name), ...data.members.map(row => row.department || ""), ...extra])]
+    .filter(name => name && !inactive.has(name.toLowerCase()));
+}
 export const panel = "rounded-xl border border-[#363b40] bg-[#121619]";
 export const control =
   "rounded-[10px] border border-[#3b4146] bg-[#171b1f] px-3 py-2 text-white";
@@ -140,18 +165,25 @@ export default function HrLayout({ children }: { children: ReactNode }) {
   const path = usePathname();
   const base = "/" + encodeURIComponent(workspace.slug) + "/hr/";
   const page = path.split("/")[3];
-  const employee = useSearchParams().get("employee");
+  const [, , , , subpage, action] = path.split("/");
   const paramsForPage = useSearchParams();
-  const structure = paramsForPage.get("view");
+  const employee = paramsForPage.get("employee") ?? (page === "employees" && subpage && !["add", "bulk-import", "documents", "history"].includes(subpage) ? decodeURIComponent(subpage) : null);
+  const structure = paramsForPage.get("view") ?? ({ departments: "departments", designations: "designation", teams: "reporting" } as Record<string, string>)[subpage];
+  const adding = action === "add" || paramsForPage.has("add");
   const [expanded, setExpanded] = useState(page === "structure");
+  const [attendanceOpen, setAttendanceOpen] = useState(page === "attendance");
+  const attendanceLinks = [
+    ["daily", "Daily Attendance"], ["logs", "Attendance Logs"], ["manual", "Manual Attendance"],
+    ["regularization", "Regularization Requests"], ["calendar", "Attendance Calendar"],
+  ];
   const submenu = [["departments", "Departments"], ["designation", "Designations"], ["reporting", "Team & Reporting"]];
-  const addingEmployee = paramsForPage.has("add");
+  const addingEmployee = subpage === "add" || adding;
   const endpoint = "/workspaces/" + encodeURIComponent(workspace.slug) + "/hr";
   const [data, setData] = useState<Data>();
   const [start, setStart] = useState("");
   const params = new URLSearchParams();
   if (start) params.set("start", start);
-  if ((page === "employees" && !employee) || page === "structure") params.set("photos", "1");
+  if ((page === "employees" && !employee) || page === "structure" || (page === "attendance" && ["daily", "logs", "manual", "regularization", "calendar"].includes(subpage))) params.set("photos", "1");
   const dataUrl = params.size ? endpoint + "?" + params : endpoint;
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -171,12 +203,18 @@ export default function HrLayout({ children }: { children: ReactNode }) {
           if (active) setError(errorMessage(reason));
         });
     void load();
+    const interval = page === "attendance" ? window.setInterval(() => {
+      if (!document.hidden) void load();
+    }, 30000) : undefined;
     window.addEventListener("focus", load);
+    window.addEventListener("attendance-updated", load);
     return () => {
       active = false;
+      window.clearInterval(interval);
       window.removeEventListener("focus", load);
+      window.removeEventListener("attendance-updated", load);
     };
-  }, [dataUrl]);
+  }, [dataUrl, page]);
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
@@ -213,7 +251,7 @@ export default function HrLayout({ children }: { children: ReactNode }) {
     ...items.map(([id, label]) => ({ label, href: base + id })),
     ...(data?.members.map((row) => ({
       label: row.name + (row.department ? " · " + row.department : ""),
-      href: base + "employees?employee=" + encodeURIComponent(row.id),
+      href: base + "employees/" + encodeURIComponent(row.id),
     })) ?? []),
   ]
     .filter((row) =>
@@ -249,14 +287,24 @@ export default function HrLayout({ children }: { children: ReactNode }) {
           {links.map(([group, entries]) => (
             <div key={group} className="mt-4">
               <h2 className="mb-2 px-2 text-[10px] font-medium uppercase text-white/55">{group}</h2>
-              {entries.map(([id, label, Icon]) => id === "structure" ? (
+              {entries.map(([id, label, Icon]) => id === "attendance" ? (
+                <div key={id}>
+                  <div className={"flex items-center rounded-[7px] text-[12px] " + (page === id ? "bg-[#252626]" : "hover:bg-white/[0.06]")}>
+                    <Link className="flex h-[30px] flex-1 items-center gap-[9px] px-[9px]" href={base + id} onClick={() => { setAttendanceOpen(true); setMenu(false); }}><Icon size={18} />{label}</Link>
+                    <button className="p-2" aria-expanded={attendanceOpen} aria-label="Toggle Attendance" onClick={() => setAttendanceOpen(!attendanceOpen)}><CaretDown className={attendanceOpen ? "rotate-180" : ""} /></button>
+                  </div>
+                  {attendanceOpen && <div className="ml-4 border-l border-white/10 pl-2">{attendanceLinks.map(([key, text]) =>
+                    <Link key={key} href={base + "attendance/" + key} onClick={() => setMenu(false)} aria-current={page === id && subpage === key ? "page" : undefined}
+                      className={"block rounded-md px-3 py-2 text-xs " + (page === id && subpage === key ? "bg-[#074425] text-green-300" : "hover:bg-white/10")}>•　{text}</Link>)}</div>}
+                </div>
+              ) : id === "structure" ? (
                 <div key={id}>
                   <div className={"flex items-center rounded-[7px] text-[12px] " + (page === id ? "bg-[#252626]" : "hover:bg-white/[0.06]")}>
                     <Link className="flex h-[30px] flex-1 items-center gap-[9px] px-[9px]" href={base + id} onClick={() => { setExpanded(true); setMenu(false); }}><Icon size={18} />{label}</Link>
                     <button className="p-2" aria-expanded={expanded} aria-label="Toggle Organization Structure" onClick={() => setExpanded(!expanded)}><CaretDown className={expanded ? "rotate-180" : ""} /></button>
                   </div>
                   {expanded && <div className="ml-4 border-l border-white/10 pl-2">{submenu.map(([key, text]) =>
-                    <Link key={key} href={base + "structure?view=" + key} onClick={() => setMenu(false)} aria-current={structure === key ? "page" : undefined}
+                    <Link key={key} href={base + "structure/" + (key === "reporting" ? "teams" : key === "designation" ? "designations" : key)} onClick={() => setMenu(false)} aria-current={structure === key ? "page" : undefined}
                       className={"block rounded-md px-3 py-2 text-xs " + (page === id && structure === key ? "bg-[#074425] text-green-300" : "hover:bg-white/10")}>•　{text}</Link>)}</div>}
                 </div>
               ) : (
@@ -313,7 +361,12 @@ export default function HrLayout({ children }: { children: ReactNode }) {
           Menu
         </button>
         <div className="hidden text-[12px] text-white/60 md:block">
-          {page === "structure" ? <>Organization Structure　›　{submenu.find(([key]) => key === structure)?.[1] ?? "Organization Chart"}</> : page === "employees" ? <Link href={base + "employees"}>Employees　›　{employee ? data?.members.find(row => row.id === employee)?.name : addingEmployee ? "Add Employee" : paramsForPage.has("bulk") ? "Bulk Import Employees" : "Employee Directory"}</Link> : <>HR　/　{items.find(([id]) => id === page)?.[1]}</>}
+          {page === "attendance" ? <><Link href={base + "attendance"}>Attendance</Link>　›　<strong className="text-white">{attendanceLinks.find(([key]) => key === subpage)?.[1] ?? "Attendance Overview"}</strong></> : page === "structure" ? <>
+            Organization Structure　›　{structure ? <Link href={base + "structure/" + (structure === "reporting" ? "teams" : structure === "designation" ? "designations" : "departments")}>
+              {structure === "reporting" ? "Teams & Reporting Managers" : structure === "designation" ? "Designations" : "Departments"}
+            </Link> : subpage === "positions" ? "Position Management" : subpage === "reporting-lines" ? "Reporting Lines" : "Organization Chart"}
+            {adding && <strong className="text-white">　›　{structure === "reporting" ? "Add Team" : structure === "designation" ? "Add Designation" : "Add Department"}</strong>}
+          </> : page === "employees" ? <Link href={base + "employees"}>Employees　›　{employee ? data?.members.find(row => row.id === employee)?.name : addingEmployee ? "Add Employee" : subpage === "bulk-import" || paramsForPage.has("bulk") ? "Bulk Import Employees" : subpage === "documents" || paramsForPage.has("documents") ? "Employee Documents" : subpage === "history" || paramsForPage.has("history") ? "Employment History" : "Employee Directory"}</Link> : <>HR　/　{items.find(([id]) => id === page)?.[1]}</>}
         </div>
         <div
           className={
@@ -325,7 +378,7 @@ export default function HrLayout({ children }: { children: ReactNode }) {
             ref={searchInput}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search employees, departments..."
+            placeholder={structure === "reporting" ? "Search employees, teams, or managers..." : "Search employees, departments..."}
             className="min-w-0 flex-1 bg-transparent text-white outline-none placeholder:text-white/55"
             onKeyDown={(event) => {
               if (event.key === "Escape") setSearch("");
@@ -354,6 +407,7 @@ export default function HrLayout({ children }: { children: ReactNode }) {
             </div>
           )}
         </div>
+        <PunchClock />
         <Link
           aria-label="Notifications"
           href={base + "notifications"}

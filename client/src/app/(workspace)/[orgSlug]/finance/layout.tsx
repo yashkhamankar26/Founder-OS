@@ -1,5 +1,6 @@
 "use client";
 
+import PunchClock from "@/components/layouts/punch-clock";
 import { workspaceHome } from "@/lib/api";
 import { getAccount, getWorkspace, logoutWorkspace } from "@/lib/workspace-state";
 import { WorkspaceAvatar } from "@/components/ui/avatar";
@@ -302,7 +303,8 @@ export default function FinanceLayout({ children }: { children: ReactNode }) {
               </div>
             )}
           </div>
-          <div className="relative ml-auto flex shrink-0 items-center gap-1 text-white/65">
+          <PunchClock />
+        <div className="relative ml-auto flex shrink-0 items-center gap-1 text-white/65">
             {workspace?.role !== "custom" && <button
               type="button"
               aria-label="Notifications"

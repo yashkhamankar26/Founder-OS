@@ -16,7 +16,7 @@ import {
   Clock,
 } from "@phosphor-icons/react";
 import { api, errorMessage } from "@/lib/api";
-import { control, panel, useHr } from "./hr-shell";
+import { control, panel, useHr } from "../hr-shell";
 
 export type DocumentInfo = {
   name: string;
@@ -177,9 +177,9 @@ export default function EmployeeDocuments({
           onChange={(event) =>
             router.push(
               base +
-                "employees?employee=" +
+                "employees/" +
                 event.target.value +
-                "&documents=1",
+                "?documents=1",
             )
           }
         >

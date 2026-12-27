@@ -19,16 +19,35 @@ export type DocumentInfo = Omit<z.output<typeof upload>, "data"> & {
   id: string; size: number; verified: boolean; verifiedBy?: string; verifiedOn?: string;
 };
 type FileRecord = { _id: string; org: string; employee: string; bytes: Binary; nonce: Binary; tag: Binary };
+export const proofInput = upload.omit({ category: true }).extend({ mime: z.enum(["application/pdf","image/jpeg","image/png"]) });
+export function hrFiles(db: Database, config: ServerConfig) {
+  const files = db.db.collection<FileRecord>("hrDocumentFiles");
+  const key = (org: string) => Buffer.from(hkdfSync("sha256", Buffer.from(config.OTP_SECRET, "hex"), org, "hr-documents-v1", 32));
+  const aad = (ref: { org: string; employee: string; _id: string }) => Buffer.from(JSON.stringify([ref.org, ref.employee, ref._id]));
+  async function store(ref: { _id: string; org: string; employee: string }, bytes: Buffer) {
+    const nonce = randomBytes(12);
+    const cipher = createCipheriv("aes-256-gcm", key(ref.org), nonce);
+    cipher.setAAD(aad(ref));
+    await files.insertOne({ ...ref, nonce: new Binary(nonce), bytes: new Binary(Buffer.concat([cipher.update(bytes), cipher.final()])), tag: new Binary(cipher.getAuthTag()) });
+  }
+  async function load(ref: { _id: string; org: string; employee: string }) {
+    const file = await files.findOne(ref);
+    if (!file) throw missing();
+    const cipher = createDecipheriv("aes-256-gcm", key(file.org), file.nonce.value());
+    cipher.setAAD(aad(file));
+    cipher.setAuthTag(file.tag.value());
+    return Buffer.concat([cipher.update(file.bytes.value()), cipher.final()]);
+  }
+  return { files, store, load };
+}
 export function mountDocuments(router: Router, employeePath: string, db: Database, config: ServerConfig) {
   const path = employeePath + "/documents";
-  const files = db.db.collection<FileRecord>("hrDocumentFiles");
+  const { files, store, load } = hrFiles(db, config);
   const target = (req: Request) => {
     const member = req.workspace.members.find(row => String(row.id) === req.params.id);
     if (!member) throw missing();
     return member;
   };
-  const key = (org: string) => Buffer.from(hkdfSync("sha256", Buffer.from(config.OTP_SECRET, "hex"), org, "hr-documents-v1", 32));
-  const aad = (ref: { org: string; employee: string; _id: string }) => Buffer.from(JSON.stringify([ref.org, ref.employee, ref._id]));
   router.post(path, async (req, res) => {
     const member = target(req);
     const { data, ...info } = parse(upload, req.body);
@@ -38,10 +57,7 @@ export function mountDocuments(router: Router, employeePath: string, db: Databas
     if (docs.reduce((n, doc) => n + doc.size, bytes.length) > 500 * 1024 ** 2) throw bad("Employee storage limit reached.");
     const id = randomUUID();
     const ref = { _id: id, org: req.workspace._id, employee: String(member.id) };
-    const nonce = randomBytes(12);
-    const cipher = createCipheriv("aes-256-gcm", key(ref.org), nonce);
-    cipher.setAAD(aad(ref));
-    await files.insertOne({ ...ref, nonce: new Binary(nonce), bytes: new Binary(Buffer.concat([cipher.update(bytes), cipher.final()])), tag: new Binary(cipher.getAuthTag()) });
+    await store(ref, bytes);
     const result = await db.workspaces.updateOne({ _id: ref.org, version: req.workspace.version, "members.id": member.id },
       { $set: { "members.$.hrDocuments": [...docs, { ...info, id, size: bytes.length, verified: false }] }, $inc: { version: 1 } });
     if (!result.modifiedCount) {
@@ -54,12 +70,7 @@ export function mountDocuments(router: Router, employeePath: string, db: Databas
     const member = target(req);
     const doc = member.hrDocuments?.find(row => row.id === req.params.document);
     if (!doc) throw missing();
-    const file = await files.findOne({ _id: doc.id, org: req.workspace._id, employee: String(member.id) });
-    if (!file) throw missing();
-    const cipher = createDecipheriv("aes-256-gcm", key(file.org), file.nonce.value());
-    cipher.setAAD(aad(file));
-    cipher.setAuthTag(file.tag.value());
-    const bytes = Buffer.concat([cipher.update(file.bytes.value()), cipher.final()]);
+    const bytes = await load({ _id: doc.id, org: req.workspace._id, employee: String(member.id) });
     res.set("Cache-Control", "private, no-store").attachment(doc.name).type(doc.mime).send(bytes);
   });
   router.delete(path + "/:document", async (req, res) => {

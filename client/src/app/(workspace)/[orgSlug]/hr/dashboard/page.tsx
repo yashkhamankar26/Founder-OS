@@ -16,7 +16,7 @@ const actions: [string, string, Icon, string][] = [
   ["Payroll exceptions", "payroll", Database, gold],
 ];
 const quick: [string, string, Icon][] = [
-  ["Add Employee", "employees?add=1", UserPlus], ["Review Leave", "leave", CalendarDots],
+  ["Add Employee", "employees/add", UserPlus], ["Review Leave", "leave", CalendarDots],
   ["Attendance", "attendance?add=1", Fingerprint], ["Announcement", "announcements?add=1", Megaphone],
 ];
 function Heading({ icon: Icon, label }: { icon: Icon; label: string }) {

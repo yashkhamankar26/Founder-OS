@@ -7,7 +7,7 @@ import { ArrowsDownUp, CalendarDots, CaretLeft, CaretRight, CheckCircle, ClockCo
 import { Avatar } from "@/components/ui/avatar";
 
 
-import { control, panel, useHr } from "./hr-shell";
+import { control, panel, useHr } from "../hr-shell";
 
 const tabs = [
   ["Employee Directory", Users], ["Add Employee", UserPlus], ["Bulk Import", UploadSimple],
@@ -25,7 +25,7 @@ const date = (value?: string) => value ? new Date(value).toLocaleDateString("en-
 const normalize = (value?: string) => (value ?? "").trim().toLowerCase();
 export function EmployeeTabs({ tab }: { tab: number }) {
   const { base } = useHr();
-  const paths = ["", "?add=1", "?bulk=1", "?documents=1", "?history=1"];
+  const paths = ["", "/add", "/bulk-import", "/documents", "/history"];
   return <nav className="flex flex-wrap gap-3">{tabs.map(([label, Icon], index) =>
     <Link key={label} href={base + "employees" + paths[index]} aria-current={tab === index ? "page" : undefined}
       className={control + " flex h-10 items-center gap-2 !px-4 font-semibold " + (index === tab ? "!border-[#00dc60] !bg-[#074425]" : "hover:bg-white/10")}>
@@ -40,7 +40,7 @@ export default function EmployeeDirectory({ initialTab: tab }: { initialTab: num
   const [sort, setSort] = useState<{ key: typeof columns[number][0]; direction: number }>();
   const [page, setPage] = useState(1);
   const [menu, setMenu] = useState("");
-  const profile = (id: string) => base + "employees?employee=" + encodeURIComponent(id);
+  const profile = (id: string) => base + "employees/" + encodeURIComponent(id);
   const members = data.members.map(row => {
     const records = data.records.filter(record => record.employee === row.id);
     const leave = records.some(record => record.day === data.today && ((record.kind === "leave" && record.status === "Approved") || record.presence === "On Leave"));
@@ -80,7 +80,7 @@ export default function EmployeeDirectory({ initialTab: tab }: { initialTab: num
           <div><h2 className="text-xl font-bold">{tabs[tab][0]}</h2>
             {tab === 0 && <p className="text-white/80">A complete list of all employees in your organization.</p>}</div>
         </div>
-        {tab === 0 && <Link className={primary} href={base + "employees?add=1"}><Plus size={20} />Add Employee</Link>}
+        {tab === 0 && <Link className={primary} href={base + "employees/add"}><Plus size={20} />Add Employee</Link>}
       </div>
       {tab === 0 && <>
         <div className="flex flex-wrap items-center gap-3">
@@ -116,7 +116,7 @@ export default function EmployeeDirectory({ initialTab: tab }: { initialTab: num
               <td className="relative px-2"><button aria-label={"Actions for " + row.name} aria-expanded={menu === row.id} onClick={() => setMenu(menu === row.id ? "" : row.id)}><DotsThreeVertical size={22} weight="bold" /></button>
                 {menu === row.id && <div className={panel + " absolute bottom-1 right-8 z-10 grid w-40 gap-2 p-3 shadow-xl"}>
                   <Link href={profile(row.id)}>View Profile</Link>
-                  {row.role === "Employee" && <Link href={profile(row.id) + "&edit=1"}>Edit Employee</Link>}
+                  {row.role === "Employee" && <Link href={profile(row.id) + "?edit=1"}>Edit Employee</Link>}
                 </div>}
               </td>
             </tr>)}</tbody>
@@ -133,7 +133,7 @@ export default function EmployeeDirectory({ initialTab: tab }: { initialTab: num
           </div>
         </footer>
       </>}
-      {tab >= 3 && members.map(row => <Link key={row.id} className="block border-b border-white/10 py-3" href={profile(row.id) + (tab === 3 ? "&documents=1" : "")}>
+      {tab >= 3 && members.map(row => <Link key={row.id} className="block border-b border-white/10 py-3" href={profile(row.id) + (tab === 3 ? "?documents=1" : "")}>
         <strong>{row.name}</strong>
         {tab === 3 ? row.documents?.length ? row.documents.map((doc, i) => <p key={i}>{doc.name} · {doc.verified ? "Verified" : "Pending"}</p>) : <p>No documents recorded</p>
           : <><p>Joining Date · {date(row.joined)}</p>{row.history?.map((item, i) => <p key={i}>{date(item.at)} · {item.detail}</p>)}</>}

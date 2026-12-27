@@ -1,5 +1,6 @@
 "use client";
 
+import PunchClock from "@/components/layouts/punch-clock";
 import {
   ArrowsLeftRightIcon,
   BellIcon,
@@ -430,12 +431,12 @@ export default function EmployeeWorkspaceShell({
         />
         <div className="grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)]">
           <header
-            className="flex min-h-[68px] items-center gap-3 border-b border-white/15 bg-[#121518] px-4 sm:px-6"
+            className="flex min-h-[68px] flex-wrap items-center gap-3 py-2 border-b border-white/15 bg-[#121518] px-4 sm:px-6"
             aria-label="Employee tools"
           >
             <form
               role="search"
-              className="flex min-w-0 items-center gap-[7px] rounded-[7px] border border-[#373d40] bg-[#1e2225] px-2 text-[#b2babc] focus-within:outline focus-within:outline-[#69dfbc] mr-auto h-10 w-[min(434px,100%)]"
+              className="flex min-w-0 items-center gap-[7px] rounded-[7px] border border-[#373d40] bg-[#1e2225] px-2 text-[#b2babc] focus-within:outline focus-within:outline-[#69dfbc] mr-auto h-10 flex-1 max-w-[434px]"
               onSubmit={(event) => {
                 event.preventDefault();
                 if (pathname !== base + "/my-expenses")
@@ -455,7 +456,8 @@ export default function EmployeeWorkspaceShell({
                 onChange={(event) => setQuery(event.target.value)}
               />
             </form>
-            <button
+            <div className="order-last flex justify-center sm:w-full md:order-none md:w-auto"><PunchClock /></div>
+        <button
               type="button"
               className={toolbarButtonClass}
               aria-label="Notifications"
