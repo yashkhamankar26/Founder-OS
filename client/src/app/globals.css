@@ -26,7 +26,13 @@ body {
   font-family: var(--app-font-family);
 }
 
-.workspace-buttons :is(button, [role="button"], input:is([type="button"], [type="submit"], [type="reset"]), [data-workspace-button]),
+.workspace-buttons
+  :is(
+    button,
+    [role="button"],
+    input:is([type="button"], [type="submit"], [type="reset"]),
+    [data-workspace-button]
+  ),
 .workspace-buttons input[type="file"]::file-selector-button {
   @apply text-sm font-medium text-white;
   font-family: var(--app-font-family);
@@ -36,7 +42,8 @@ body {
   @apply bg-none bg-emerald-700 filter-none;
 }
 
-.workspace-buttons [data-workspace-button="primary"]:is(:disabled, [aria-disabled="true"]) {
+.workspace-buttons
+  [data-workspace-button="primary"]:is(:disabled, [aria-disabled="true"]) {
   @apply bg-[#35433e] opacity-100;
 }
 
@@ -45,7 +52,8 @@ body {
   @apply bg-none bg-white/10;
 }
 
-.workspace-buttons [data-workspace-button="secondary"]:is(:disabled, [aria-disabled="true"]) {
+.workspace-buttons
+  [data-workspace-button="secondary"]:is(:disabled, [aria-disabled="true"]) {
   @apply bg-white/[.04] opacity-100;
 }
 
@@ -58,11 +66,19 @@ body {
 }
 
 @media (hover: hover) {
-  .workspace-buttons [data-workspace-button="primary"]:not(:disabled, [aria-disabled="true"]):hover {
+  .workspace-buttons
+    [data-workspace-button="primary"]:not(
+      :disabled,
+      [aria-disabled="true"]
+    ):hover {
     @apply bg-emerald-800;
   }
 
-  .workspace-buttons [data-workspace-button="secondary"]:not(:disabled, [aria-disabled="true"]):hover,
+  .workspace-buttons
+    [data-workspace-button="secondary"]:not(
+      :disabled,
+      [aria-disabled="true"]
+    ):hover,
   .workspace-buttons input[type="file"]:enabled::file-selector-button:hover {
     @apply bg-white/15;
   }
@@ -103,28 +119,56 @@ body {
 }
 
 @keyframes dashboard-line-draw {
-  from { stroke-dashoffset: 1; opacity: 0.35; }
-  to { stroke-dashoffset: 0; opacity: 1; }
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0.35;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
 }
 
 @keyframes dashboard-area-reveal {
-  from { opacity: 0; }
-  to { opacity: var(--chart-area-opacity, 0.8); }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: var(--chart-area-opacity, 0.8);
+  }
 }
 
 @keyframes dashboard-bar-rise {
-  from { transform: scaleY(0); opacity: 0.55; }
-  to { transform: scaleY(1); opacity: 1; }
+  from {
+    transform: scaleY(0);
+    opacity: 0.55;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
 }
 
 @keyframes dashboard-point-pop {
-  from { transform: scale(0); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 @keyframes dashboard-segment-enter {
-  from { transform: scale(0.72); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
+  from {
+    transform: scale(0.72);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 .dashboard-chart-line {
@@ -138,8 +182,12 @@ body {
   animation: dashboard-area-reveal 900ms ease-out 180ms both;
 }
 
-.dashboard-chart-area[opacity=".7"] { --chart-area-opacity: 0.7; }
-.dashboard-chart-delay-1 { animation-delay: 260ms; }
+.dashboard-chart-area[opacity=".7"] {
+  --chart-area-opacity: 0.7;
+}
+.dashboard-chart-delay-1 {
+  animation-delay: 260ms;
+}
 
 .dashboard-chart-point {
   transform-box: fill-box;
@@ -158,19 +206,39 @@ body {
   animation: dashboard-segment-enter 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.dashboard-chart-segment:nth-child(2) { animation-delay: 80ms; }
-.dashboard-chart-segment:nth-child(3) { animation-delay: 160ms; }
-.dashboard-chart-segment:nth-child(4) { animation-delay: 240ms; }
-.dashboard-chart-segment:nth-child(5) { animation-delay: 320ms; }
+.dashboard-chart-segment:nth-child(2) {
+  animation-delay: 80ms;
+}
+.dashboard-chart-segment:nth-child(3) {
+  animation-delay: 160ms;
+}
+.dashboard-chart-segment:nth-child(4) {
+  animation-delay: 240ms;
+}
+.dashboard-chart-segment:nth-child(5) {
+  animation-delay: 320ms;
+}
 
 @keyframes transactions-spark-draw {
-  from { stroke-dashoffset: 1; opacity: 0.35; }
-  to { stroke-dashoffset: 0; opacity: 1; }
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0.35;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
 }
 
 @keyframes transactions-row-enter {
-  from { opacity: 0; transform: translateY(7px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .transactions-spark-line {
