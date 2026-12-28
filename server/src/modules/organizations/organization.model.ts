@@ -41,6 +41,8 @@ export type Organization = {
   hr?: import("../../routes/hr.routes.ts").HrRecord[];
   departments?: { name: string; code?: string; description: string; head: string; created: string; archived: boolean }[];
   designations?: { name: string; code?: string; description: string; department: string; level: string; active: boolean }[];
+  shiftAssignments?: {day:string;employee:string;shiftId:string|null;at:string;actor:string}[];
+  shifts?: import("../../routes/hr.routes.ts").Shift[];
   hrTeams?: import("../../routes/hr.routes.ts").HrTeam[];
   aiAudit?: { actionId: string; user: string; tool: string; recordId: string; at: string }[];
   _id: string;

@@ -81,6 +81,8 @@ export const links: [string, [string, string, Icon][]][] = [
 ];
 type Day = { day: string; present: number; absent: number; leave: number; late: number };
 type Data = {
+  assignments: {day:string;employee:string;shiftId:string|null;at:string;actor:string}[];
+  shifts: { createdBy?:string; createdAt?:string; updatedAt?:string; updatedBy?:string; breakMinutes?:number; graceMinutes?:number; weekdays?:number[]; timezone?:string; id:string; name:string; code:string; description:string; type:string; start:string; end:string; status:string; employees:string[]; created:string }[];
   teams: { id: string; name: string; code?: string; description: string; department: string; location: string; lead: string; manager: string; members: string[]; status: string }[];
   designations: { name: string; code?: string; description: string; department: string; level: string; active: boolean }[];
   departments: { name: string; description: string; head: string; created: string; archived: boolean }[];
@@ -172,6 +174,8 @@ export default function HrLayout({ children }: { children: ReactNode }) {
   const adding = action === "add" || paramsForPage.has("add");
   const [expanded, setExpanded] = useState(page === "structure");
   const [attendanceOpen, setAttendanceOpen] = useState(page === "attendance");
+  const [shiftOpen,setShiftOpen] = useState(page === "shifts");
+  const shiftLinks = [["create","Create Shift"],["edit","Edit Shift"],["assignment","Shift Assignment"]];
   const attendanceLinks = [
     ["daily", "Daily Attendance"], ["logs", "Attendance Logs"], ["manual", "Manual Attendance"],
     ["regularization", "Regularization Requests"], ["calendar", "Attendance Calendar"],
@@ -183,7 +187,7 @@ export default function HrLayout({ children }: { children: ReactNode }) {
   const [start, setStart] = useState("");
   const params = new URLSearchParams();
   if (start) params.set("start", start);
-  if ((page === "employees" && !employee) || page === "structure" || (page === "attendance" && ["daily", "logs", "manual", "regularization", "calendar"].includes(subpage))) params.set("photos", "1");
+  if ((page === "employees" && !employee) || page === "structure" || page === "shifts" || (page === "attendance" && ["daily", "logs", "manual", "regularization", "calendar"].includes(subpage))) params.set("photos", "1");
   const dataUrl = params.size ? endpoint + "?" + params : endpoint;
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -287,7 +291,17 @@ export default function HrLayout({ children }: { children: ReactNode }) {
           {links.map(([group, entries]) => (
             <div key={group} className="mt-4">
               <h2 className="mb-2 px-2 text-[10px] font-medium uppercase text-white/55">{group}</h2>
-              {entries.map(([id, label, Icon]) => id === "attendance" ? (
+              {entries.map(([id, label, Icon]) => id === "shifts" ? (
+                <div key={id}>
+                  <div className={"flex items-center rounded-[7px] text-[12px] " + (page === id ? "bg-[#252626]" : "hover:bg-white/[0.06]")}>
+                    <Link className="flex h-[30px] flex-1 items-center gap-[9px] px-[9px]" href={base + id} onClick={() => { setShiftOpen(true); setMenu(false); }}><Icon size={18} />{label}</Link>
+                    <button className="p-2" aria-expanded={shiftOpen} aria-label="Toggle Shifts & Scheduling" onClick={() => setShiftOpen(!shiftOpen)}><CaretDown className={shiftOpen ? "rotate-180" : ""} /></button>
+                  </div>
+                  {shiftOpen && <div className="ml-4 border-l border-white/10 pl-2">{shiftLinks.map(([key, text]) =>
+                    <Link key={key} href={base + "shifts/" + key} onClick={() => setMenu(false)} aria-current={page === id && subpage === key ? "page" : undefined}
+                      className={"block rounded-md px-3 py-2 text-xs " + (page === id && subpage === key ? "bg-[#074425] text-green-300" : "hover:bg-white/10")}>•　{text}</Link>)}</div>}
+                </div>
+              ) : id === "attendance" ? (
                 <div key={id}>
                   <div className={"flex items-center rounded-[7px] text-[12px] " + (page === id ? "bg-[#252626]" : "hover:bg-white/[0.06]")}>
                     <Link className="flex h-[30px] flex-1 items-center gap-[9px] px-[9px]" href={base + id} onClick={() => { setAttendanceOpen(true); setMenu(false); }}><Icon size={18} />{label}</Link>
@@ -361,7 +375,7 @@ export default function HrLayout({ children }: { children: ReactNode }) {
           Menu
         </button>
         <div className="hidden text-[12px] text-white/60 md:block">
-          {page === "attendance" ? <><Link href={base + "attendance"}>Attendance</Link>　›　<strong className="text-white">{attendanceLinks.find(([key]) => key === subpage)?.[1] ?? "Attendance Overview"}</strong></> : page === "structure" ? <>
+          {page === "shifts" ? <><Link href={base+"shifts"}>Shifts & Scheduling</Link> &nbsp; &gt; &nbsp; <strong>{shiftLinks.find(([key])=>key===subpage)?.[1] ?? "All Shifts"}</strong></> : page === "attendance" ? <><Link href={base + "attendance"}>Attendance</Link>　›　<strong className="text-white">{attendanceLinks.find(([key]) => key === subpage)?.[1] ?? "Attendance Overview"}</strong></> : page === "structure" ? <>
             Organization Structure　›　{structure ? <Link href={base + "structure/" + (structure === "reporting" ? "teams" : structure === "designation" ? "designations" : "departments")}>
               {structure === "reporting" ? "Teams & Reporting Managers" : structure === "designation" ? "Designations" : "Departments"}
             </Link> : subpage === "positions" ? "Position Management" : subpage === "reporting-lines" ? "Reporting Lines" : "Organization Chart"}

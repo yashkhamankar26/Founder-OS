@@ -52,6 +52,15 @@ const team = z.strictObject({
   lead: short, manager: short, members: z.array(title).max(500), status: z.enum(["Active", "In Setup", "Inactive"]),
 });
 export type HrTeam = z.output<typeof team> & { id: string };
+const shift = z.strictObject({
+  name: title, code: short.min(1), description: z.string().trim().max(250), type: short.min(1),
+  breakMinutes: z.number().int().min(0).max(720).optional(), graceMinutes: z.number().int().min(0).max(120).optional(),
+  weekdays: z.array(z.number().int().min(0).max(6)).min(1).max(7).optional(), timezone: z.enum(["Asia/Kolkata","UTC"]).optional(),
+  start: z.iso.time({precision:-1}), end: z.iso.time({precision:-1}),
+  status: z.enum(["Active","Draft","Inactive"]), employees: z.array(title).max(500)
+});
+export type Shift = z.output<typeof shift> & { id:string; created:string; createdBy?:string; createdAt?:string; updatedAt?:string; updatedBy?:string };
+
 const input = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("correction"), employee: title, request: correction }),
   z.strictObject({ action: z.literal("markAttendance"), day: z.iso.date(), employees: z.array(title).min(1).max(500),
@@ -63,6 +72,8 @@ const input = z.discriminatedUnion("action", [
     description: z.string().trim().max(500), level: z.enum(["L1 · Junior", "L2 · Mid", "L3 · Senior", "L4 · Lead", "L5 · Executive", ""]), active: z.boolean() }),
   z.strictObject({ action: z.literal("department"), previous: short, name: title.max(120), code: title.max(32).toUpperCase().optional(), description: z.string().trim().max(250), head: short, archived: z.boolean() }),
   z.strictObject({ action: z.literal("reporting"), employee: title, managerId: short }),
+  z.strictObject({ action:z.literal("assignShift"), employee:title, days:z.array(z.iso.date()).min(1).max(7), shiftId:z.uuid().nullable() }),
+  z.strictObject({ action: z.literal("shift"), id: z.uuid().optional(), shift }),
   z.strictObject({ action: z.literal("record"), entry }),
   z.strictObject({ action: z.literal("resolve"), id: z.uuid(), status: z.enum(["Approved", "Rejected", "Closed"]) }),
   invitation.extend({ action: z.literal("invite") }),
@@ -272,7 +283,7 @@ export function mountHr(router: Router, db: Database, config: ServerConfig, send
     }
     const attendance = [...departments].map(([name, ids]) => ({ name, total: ids.length, ...counts(today, ids.map(id => todayStates.get(id))) }));
     const pending = (kind: string) => records.filter(row => row.kind === kind && row.status === "Pending").length;
-    reply(res, { today, attendance, teams: workspace.hrTeams ?? [], designations: workspace.designations ?? [], departments: workspace.departments ?? [], days,
+    reply(res, { today, attendance, assignments: workspace.shiftAssignments ?? [], shifts: workspace.shifts ?? [], teams: workspace.hrTeams ?? [], designations: workspace.designations ?? [], departments: workspace.departments ?? [], days,
       week: days.slice(0, 5).map(day => counts(day, [...statesFor(day).values()])), current: counts(today, [...todayStates.values()]), members, records,
       total: active.size, requests: pending("leave") + pending("correction"), positions: pending("position"),
       actions: ["leave", "correction", "onboarding", "probation", "payroll"].map(pending), version: workspace.version });
@@ -287,7 +298,33 @@ export function mountHr(router: Router, db: Database, config: ServerConfig, send
     let uploaded: { _id: string; org: string; employee: string } | undefined;
     const removed: { _id: string; org: string; employee: string }[] = [];
     let invites: typeof workspace.members = [];
-    if (change.action === "invite" || change.action === "bulkInvite" || change.action === "addEmployee") {
+    if (change.action === "assignShift") {
+      if (!workspace.members.some(m=>String(m.id)===change.employee && m.status==="Active")) throw bad("Choose an active employee.");
+      const shift = workspace.shifts?.find(s=>s.id===change.shiftId && s.status==="Active");
+      if (change.shiftId && !shift) throw bad("Choose an active shift.");
+      const assignments = workspace.shiftAssignments ??= [];
+      const at = new Date().toISOString();
+      for (const day of new Set(change.days)) {
+        assignments.push({day,employee:change.employee,shiftId:change.shiftId,at,actor:member.name});
+      }
+    } else if (change.action === "shift") {
+      const shifts = workspace.shifts ??= [];
+      const old = shifts.find(item => item.id === change.id);
+      if (change.id && !old) throw missing();
+      const next = change.shift;
+      if (next.start === next.end) throw bad("Choose different start and end times.");
+      const minute = (t:string) => Number(t.slice(0,2))*60+Number(t.slice(3));
+      if ((next.breakMinutes ?? 0) >= (minute(next.end)-minute(next.start)+1440)%1440) throw bad("Break must be shorter than the shift.");
+      if (shifts.some(item => item !== old && item.code.toLowerCase() === next.code.toLowerCase())) throw conflict("Shift code already exists.");
+      const active = new Set(workspace.members.filter(m => m.status === "Active").map(m => String(m.id)));
+      if (next.employees.some(id => !active.has(id))) throw bad("Select active employees.");
+      const timestamp = new Date().toISOString();
+      const actor = member.name + " (" + member.role + ")";
+      const saved = { ...next, createdAt: old ? old.createdAt : timestamp, createdBy: old ? old.createdBy : actor,
+        updatedAt: timestamp, updatedBy: actor, employees: [...new Set(next.employees)], id: old?.id ?? randomUUID(), created: old?.created ?? todayInWorkspace() };
+      if (old) shifts.splice(shifts.indexOf(old),1,saved);
+      else shifts.push(saved);
+    } else if (change.action === "invite" || change.action === "bulkInvite" || change.action === "addEmployee") {
       const rows = change.action === "bulkInvite" ? change.rows : [change];
       const updated = updateTeam([...workspace.members.map(row => memberLabel(workspace, row)),
         ...rows.map(({ name, email, department }) => ({ id: randomUUID(), name, email, department, role: "Employee" as const, status: "Pending" as const }))], workspace, member);
