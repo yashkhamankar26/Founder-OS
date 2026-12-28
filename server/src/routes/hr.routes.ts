@@ -28,6 +28,7 @@ const correction = z.strictObject({
   checkIn: z.iso.time({ precision: -1 }), checkOut: z.iso.time({ precision: -1 }), detail: title,
 });
 export type HrRecord = z.output<typeof entry> & { id: string; status: string; actor: string; at?: string;
+  requestId?: string; leaveType?: string;
   issue?: string; submittedAt?: string; reviewedAt?: string; reviewer?: string; punchInAt?: string; punchOutAt?: string;
   sessions?: { start: string; end?: string }[];
   manual?: boolean; location?: string; proof?: { id: string; name: string; mime: string; size: number } };
@@ -61,6 +62,42 @@ const shift = z.strictObject({
 });
 export type Shift = z.output<typeof shift> & { id:string; created:string; createdBy?:string; createdAt?:string; updatedAt?:string; updatedBy?:string };
 
+const allowance = z.number().int().min(0).max(366);
+const allocation = z.strictObject({employee:title,year:z.string().regex(/^\d{4}$/),days:z.tuple([allowance,allowance,allowance,allowance])});
+export type LeaveAllocation = z.output<typeof allocation>;
+const leaveType = z.strictObject({name:short.min(1),description:short,paid:z.boolean(),days:allowance.nullable(),carry:allowance.nullable(),expiry:z.number().int().min(0).max(120),active:z.boolean()});
+export type LeaveType = z.output<typeof leaveType>;
+const defaults:LeaveType[] = [
+  {name:"Annual Leave",description:"Planned time off for rest and personal activities.",paid:true,days:24,carry:12,expiry:12,active:true},
+  {name:"Sick Leave",description:"Time off for illness or medical recovery.",paid:true,days:12,carry:0,expiry:0,active:true},
+  {name:"Casual Leave",description:"Short, unplanned personal leave.",paid:true,days:6,carry:2,expiry:0,active:true},
+  {name:"Maternity Leave",description:"Leave for childbirth and postnatal care.",paid:true,days:182,carry:null,expiry:0,active:true},
+  {name:"Unpaid Leave",description:"Extended leave without pay.",paid:false,days:null,carry:null,expiry:0,active:true}
+];
+const policy = z.strictObject({name:short.min(1),description:short,location:short,cl:allowance,sl:allowance,el:allowance,carry:allowance,accrual:short,workflow:short.min(1),effective:z.iso.date(),active:z.boolean()});
+export type LeavePolicy = z.output<typeof policy> & {id:string};
+const policies:LeavePolicy[] = [
+  {id:"standard",name:"Standard Employee Policy",description:"Default policy for all full-time employees.",cl:12,sl:12,el:5,carry:10,accrual:"1 day per month"},
+  {id:"probation",name:"Probation Policy",description:"For employees in probation (typically first 3–6 months).",cl:4,sl:6,el:0,carry:0,accrual:"Pro-rated"},
+  {id:"remote",name:"Remote Employee Policy",description:"Leave rules for fully remote employees.",cl:15,sl:12,el:5,carry:15,accrual:"1.25 days per month"},
+  {id:"manager",name:"Manager Policy",description:"Leave policy for team leads and managers.",cl:20,sl:12,el:5,carry:20,accrual:"~1.67 days per month"}
+].map(p=>({...p,location:"",active:true,effective:"2025-01-01",workflow:(p.id==="manager"?"Department Head":"Reporting Manager")+" → HR"}));
+export type PayrollRun={period:string;stage:number;payslips?:{index:number;at:string;actor:string}[];history?:{stage:number;at:string;actor:string}[];reviewed?:number[];lines:{employeeId?:string;designation?:string;employee?:string;name:string;gross:number;deduction:number}[]};
+const structure=z.strictObject({name:short.min(1),description:short,components:z.array(short.min(1)).min(1).max(50),active:z.boolean(),employees:z.array(title).max(500)});
+export type SalaryStructure=z.output<typeof structure>&{id:string};
+const component=z.strictObject({name:short.min(1),amount:z.number().min(0).max(1e9)});
+const assignment=z.strictObject({employee:title,structure:short.min(1),employment:short.min(1),effective:z.iso.date(),earnings:z.array(component).min(1).max(50),deductions:z.array(component).max(50)});
+export type SalaryAssignment=z.output<typeof assignment>;
+const rate=z.number().min(0).max(100);
+const amount=z.number().min(0).max(1e9);
+const statutory=z.strictObject({
+  year:z.number().int().min(2000).max(2100),
+  enabled:z.tuple([z.boolean(),z.boolean(),z.boolean(),z.boolean(),z.boolean()]),
+  regime:z.enum(["Old Regime","New Regime"]),slab:short.min(1),exemption:amount,
+  pfEmployee:rate,pfEmployer:rate,ceiling:amount,esiEmployee:rate,esiEmployer:rate,threshold:amount,
+  ptState:short.min(1),monthly:amount,annual:amount,lwfState:short.min(1),lwfEmployee:amount,lwfEmployer:amount,frequency:short.min(1)
+});
+export type Statutory=z.output<typeof statutory>;
 const input = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("correction"), employee: title, request: correction }),
   z.strictObject({ action: z.literal("markAttendance"), day: z.iso.date(), employees: z.array(title).min(1).max(500),
@@ -74,6 +111,17 @@ const input = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("reporting"), employee: title, managerId: short }),
   z.strictObject({ action:z.literal("assignShift"), employee:title, days:z.array(z.iso.date()).min(1).max(7), shiftId:z.uuid().nullable() }),
   z.strictObject({ action: z.literal("shift"), id: z.uuid().optional(), shift }),
+  z.strictObject({action:z.literal("structure"),id:short.optional(),value:structure}),
+  z.strictObject({action:z.literal("statutory"),value:statutory}),
+  z.strictObject({action:z.literal("generatePayslips"),period:short,indices:z.array(z.number().int().nonnegative()).min(1)}),
+  z.strictObject({action:z.literal("reviewPayroll"),period:short,indices:z.array(z.number().int().nonnegative()),decision:z.enum(["review","return","approve"])}),
+  z.strictObject({action:z.literal("payrollRun"),period:z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),stage:z.number().int().min(0).max(4),employees:z.array(title).min(1).optional()}),
+  z.strictObject({action:z.literal("assignSalary"),rows:z.array(assignment).min(1).max(500)}),
+  z.strictObject({action:z.literal("salary"),employee:title,annual:z.number().min(0).max(1e12),deduction:z.number().min(0).max(1e12)}),
+  z.strictObject({action:z.literal("leavePolicy"),id:short.optional(),value:policy}),
+  z.strictObject({action:z.literal("leaveType"),previous:short.optional(),value:leaveType.nullable()}),
+  z.strictObject({action:z.literal("allocateLeave"),allocation}),
+  z.strictObject({ action:z.literal("leaveRequest"), employee:title, start:z.iso.date(), end:z.iso.date(), leaveType:short.min(1), detail:title }),
   z.strictObject({ action: z.literal("record"), entry }),
   z.strictObject({ action: z.literal("resolve"), id: z.uuid(), status: z.enum(["Approved", "Rejected", "Closed"]) }),
   invitation.extend({ action: z.literal("invite") }),
@@ -118,7 +166,7 @@ export function mountHr(router: Router, db: Database, config: ServerConfig, send
   function openRecord(rows: HrRecord[], employee: string) {
     return rows.find(r => r.kind === "attendance" && r.employee === employee && r.checkIn && !r.checkOut);
   }
-  function attendanceState(rows: HrRecord[], employee: string, now: Date, multiple: boolean) {
+  function attendanceState(rows: HrRecord[], employee: string, now: Date) {
     const today = todayInWorkspace(now);
     const own = rows.filter(row => row.employee === employee);
     const record = openRecord(own, employee) ?? own.find(row => row.kind === "attendance" && row.day === today);
@@ -127,11 +175,11 @@ export function mountHr(router: Router, db: Database, config: ServerConfig, send
     const elapsedMs = sessions.reduce((sum, session) => sum + Math.max(0,
       (session.end ? Date.parse(session.end) : now.getTime()) - Date.parse(session.start)), 0);
     return { today, attendanceDay: record?.day ?? today, serverTime: now.toISOString(), elapsedMs, activeSince: active?.start,
-      canStart: multiple || !sessions.length, checkIn: record?.checkIn, checkOut: record?.checkOut,
+      canStart: !sessions.length && !record?.checkIn && !record?.checkOut, checkIn: record?.checkIn, checkOut: record?.checkOut,
       requests: own.filter(r => r.kind === "correction").slice(-10).reverse().map(({day,status,issue}) => ({day,status,issue})) };
   }
   router.get(self, (req, res) => {
-    reply(res, attendanceState(req.workspace.hr ?? [], String(req.member.id), new Date(), req.workspace.attendancePolicy?.multipleSessions !== false));
+    reply(res, attendanceState(req.workspace.hr ?? [], String(req.member.id), new Date()));
   });
   router.post(self, async (req, res) => {
     const { workspace, member } = req;
@@ -151,7 +199,7 @@ export function mountHr(router: Router, db: Database, config: ServerConfig, send
       const active = sessions.find(session => !session.end);
       if (change.action === "in") {
         if (active || (existing?.checkIn && !existing.checkOut)) throw conflict("You already have an open attendance session.");
-        if (sessions.length && workspace.attendancePolicy?.multipleSessions === false) throw conflict("Only one session is allowed per day.");
+        if (sessions.length || existing?.checkOut) throw conflict("Only one session is allowed per day.");
         if (records.some(r => r.employee === employee && r.day === day && r.kind === "leave" && r.status === "Approved")) throw conflict("You have approved leave today.");
         if (existing?.presence === "On Leave") throw conflict("You are on leave today.");
         if (existing) records.splice(records.indexOf(existing),1);
@@ -176,7 +224,7 @@ export function mountHr(router: Router, db: Database, config: ServerConfig, send
     }
     const result = await db.workspaces.updateOne({ _id: workspace._id, version: workspace.version }, { $set: { hr: records }, $inc: { version: 1 } });
     if (!result.modifiedCount) throw conflict("Attendance changed. Refresh and try again.");
-    reply(res, { saved: true, ...attendanceState(records, employee, new Date(), workspace.attendancePolicy?.multipleSessions !== false) });
+    reply(res, { saved: true, ...attendanceState(records, employee, new Date()) });
   });
   const path = "/:orgId/hr";
   router.use(path, (req, _res, next) => {
@@ -252,7 +300,7 @@ export function mountHr(router: Router, db: Database, config: ServerConfig, send
       const details = directory ? {
         email: member.email, avatar: profilePhoto(member), employeeId: member.employeeId, title: member.title,
         joined: member.joiningDate ?? member.joinedDate, manager: member.hrProfile?.manager, managerId: member.hrProfile?.managerId, location: member.hrProfile?.location,
-        employment: member.hrProfile?.employment, documents: [...(member.hrProfile?.documents ?? []), ...(member.hrDocuments ?? [])], history: member.hrHistory,
+        phone:member.phone, salary: member.hrProfile?.salary, deduction: workspace.payrollDeductions?.[String(id)]??0, leave: member.hrProfile?.leave, employment: member.hrProfile?.employment, documents: [...(member.hrProfile?.documents ?? []), ...(member.hrDocuments ?? [])], history: member.hrHistory,
       } : {};
       return { id: String(id), name, department, status, role, ...details };
     });
@@ -283,7 +331,7 @@ export function mountHr(router: Router, db: Database, config: ServerConfig, send
     }
     const attendance = [...departments].map(([name, ids]) => ({ name, total: ids.length, ...counts(today, ids.map(id => todayStates.get(id))) }));
     const pending = (kind: string) => records.filter(row => row.kind === kind && row.status === "Pending").length;
-    reply(res, { today, attendance, assignments: workspace.shiftAssignments ?? [], shifts: workspace.shifts ?? [], teams: workspace.hrTeams ?? [], designations: workspace.designations ?? [], departments: workspace.departments ?? [], days,
+    reply(res, { today, attendance, statutory:workspace.statutory??[], salaryAssignments:workspace.salaryAssignments??[], structures:workspace.salaryStructures??[], payroll:workspace.payrollRuns??[], policies:workspace.leavePolicies??policies, leaveTypes:workspace.leaveTypes??defaults, allocations: workspace.leaveAllocations ?? [], assignments: workspace.shiftAssignments ?? [], shifts: workspace.shifts ?? [], teams: workspace.hrTeams ?? [], designations: workspace.designations ?? [], departments: workspace.departments ?? [], days,
       week: days.slice(0, 5).map(day => counts(day, [...statesFor(day).values()])), current: counts(today, [...todayStates.values()]), members, records,
       total: active.size, requests: pending("leave") + pending("correction"), positions: pending("position"),
       actions: ["leave", "correction", "onboarding", "probation", "payroll"].map(pending), version: workspace.version });
@@ -459,6 +507,120 @@ export function mountHr(router: Router, db: Database, config: ServerConfig, send
     } else if (change.action === "correction") {
       if (!workspace.members.some(m => String(m.id) === change.employee && m.status === "Active")) throw bad("Select an active employee.");
       requestCorrection(records, change.employee, String(member.id), change.request);
+    } else if (change.action === "allocateLeave") {
+      const next=change.allocation;
+      if(!workspace.members.some(m=>String(m.id)===next.employee && m.status==="Active")) throw bad("Select an active employee.");
+      workspace.leaveAllocations=(workspace.leaveAllocations??[]).filter(a=>a.employee!==next.employee||a.year!==next.year);
+      workspace.leaveAllocations.push(next);
+    } else if(change.action==="structure"){
+      const items=workspace.salaryStructures??=[];
+      const value=change.value;
+      const old=items.find(t=>t.id===change.id);
+      if(change.id&&!old&&!/^template-[0-5]$/.test(change.id)) throw missing();
+      if(items.some(t=>t!==old&&t.name.toLowerCase()===value.name.toLowerCase())) throw conflict("Structure name already exists.");
+      if(value.employees.some(id=>!workspace.members.some(m=>String(m.id)===id&&m.status==="Active"))) throw bad("Choose active employees.");
+      for(const t of items) t.employees=t.employees.filter(id=>!value.employees.includes(id));
+      const saved={...value,id:change.id??randomUUID(),employees:[...new Set(value.employees)]};
+      if(old) items.splice(items.indexOf(old),1,saved);
+      else items.push(saved);
+    } else if(change.action==="assignSalary"){
+      const list=workspace.salaryAssignments??=[];
+      for(const row of change.rows){
+        const target=workspace.members.find(m=>String(m.id)===row.employee&&m.status==="Active");
+        if(!target?.hrProfile) throw bad("Complete the employee profile first.");
+        const structure=workspace.salaryStructures?.find(t=>t.id===row.structure);
+        if(!structure?.active && !( !structure && /^template-[0-4]$/.test(row.structure))) throw bad("Select an active salary structure.");
+        if(row.effective>todayInWorkspace()) throw bad("Choose an effective date on or before today.");
+        const total=(items:typeof row.earnings)=>Math.round(items.reduce((sum,c)=>sum+c.amount,0)*100)/100;
+        const gross=total(row.earnings),deduction=total(row.deductions);
+        if(!gross||deduction>gross) throw bad("Check earnings and deductions.");
+        target.hrProfile.salary=gross*12;
+        target.hrProfile.employment=row.employment;
+        (workspace.payrollDeductions??={})[row.employee]=deduction;
+        for(const t of workspace.salaryStructures??[]) t.employees=t.employees.filter(id=>id!==row.employee);
+        if(structure) structure.employees.push(row.employee);
+        const index=list.findIndex(a=>a.employee===row.employee);
+        if(index<0) list.push(row);
+        else list[index]=row;
+      }
+    } else if(change.action==="salary"){
+      workspace.salaryAssignments=workspace.salaryAssignments?.filter(a=>a.employee!==change.employee);
+      const target=workspace.members.find(m=>String(m.id)===change.employee && m.status==="Active");
+      if(!target?.hrProfile) throw bad("Complete the employee profile first.");
+      if(change.deduction>change.annual/12) throw bad("Deductions exceed monthly salary.");
+      target.hrProfile.salary=change.annual;
+      (workspace.payrollDeductions??={})[change.employee]=change.deduction;
+    } else if(change.action==="statutory"){
+      workspace.statutory=(workspace.statutory??[]).filter(s=>s.year!==change.value.year);
+      workspace.statutory.push(change.value);
+    } else if(change.action==="generatePayslips"){
+      const run=workspace.payrollRuns?.find(r=>r.period===change.period);
+      if(!run||run.stage!==4) throw conflict("Complete payroll before generating payslips.");
+      if(change.indices.some(i=>i>=run.lines.length)) throw bad("Invalid employee selection.");
+      const slips=run.payslips??=[];
+      for(const index of new Set(change.indices)){
+        if(!slips.some(s=>s.index===index)) slips.push({index,at:new Date().toISOString(),actor:member.name});
+      }
+    } else if(change.action==="reviewPayroll"){
+      const run=workspace.payrollRuns?.find(r=>r.period===change.period);
+      if(!run||run.stage!==1) throw conflict("Payroll is not awaiting review.");
+      if(change.indices.some(i=>i>=run.lines.length)) throw bad("Invalid employee selection.");
+      if(change.decision==="return"){run.stage=0;run.reviewed=[];}
+      else {
+        run.reviewed=[...new Set([...(run.reviewed??[]),...change.indices])];
+        if(change.decision==="approve"){
+          if(run.reviewed.length!==run.lines.length) throw bad("Review all employees first.");
+          run.stage=2;
+        }
+      }
+      if(change.decision!=="review") (run.history??=[]).push({stage:run.stage,at:new Date().toISOString(),actor:member.name});
+    } else if(change.action==="payrollRun"){
+      const runs=workspace.payrollRuns??=[];
+      const run=runs.find(r=>r.period===change.period);
+      if(change.stage!==(run?.stage??0)+1 && !(change.stage===0 && !run?.stage)) throw conflict("Refresh payroll before continuing.");
+      if(change.stage===2) throw bad("Approve payroll from Payroll Review.");
+      if(run?.stage) run.stage=change.stage;
+      else {
+        const lines=workspace.members.filter(m=>m.status==="Active" && m.hrProfile?.salary && (!change.employees||change.employees.includes(String(m.id)))).map(m=>({
+          employee:String(m.id),employeeId:m.employeeId,designation:m.title,
+          name:m.name,gross:Math.round(m.hrProfile!.salary!*100/12)/100,deduction:workspace.payrollDeductions?.[String(m.id)]??0
+        }));
+        if(!lines.length || (change.employees && lines.length!==change.employees.length) || lines.some(l=>l.deduction>l.gross)) throw bad("Check employee salaries and deductions first.");
+        if(run) runs.splice(runs.indexOf(run),1);
+        runs.push({period:change.period,stage:change.stage,lines,history:run?.history});
+      }
+      const saved=runs.find(r=>r.period===change.period)!;
+      (saved.history??=[]).push({stage:saved.stage,at:new Date().toISOString(),actor:member.name});
+    } else if (change.action === "leavePolicy") {
+      const items=workspace.leavePolicies??[...policies];
+      const index=items.findIndex(p=>p.id===change.id);
+      if(change.id && index<0) throw missing();
+      if(items.some((p,i)=>i!==index && p.name.toLowerCase()===change.value.name.toLowerCase())) throw conflict("Policy name already exists.");
+      const saved={...change.value,id:change.id??randomUUID()};
+      if(index<0) items.push(saved);
+      else items[index]=saved;
+      workspace.leavePolicies=items;
+    } else if (change.action === "leaveType") {
+      const items=workspace.leaveTypes??[...defaults];
+      const index=items.findIndex(t=>t.name===change.previous);
+      if(change.previous && index<0) throw missing();
+      const value=change.value;
+      if(value && items.some((t,i)=>i!==index && t.name.toLowerCase()===value.name.toLowerCase())) throw conflict("Leave type already exists.");
+      if(change.previous && change.previous!==value?.name && records.some(r=>r.leaveType===change.previous)) throw conflict("This type has existing requests. Deactivate it instead.");
+      if(!value && index<0) throw bad("Select a leave type.");
+      if(index<0 && value) items.push(value);
+      else if(value) items[index]=value;
+      else items.splice(index,1);
+      workspace.leaveTypes=items;
+    } else if (change.action === "leaveRequest") {
+      if(!(workspace.leaveTypes??defaults).some(t=>t.active && t.name===change.leaveType)) throw bad("Select an active leave type.");
+      if (!workspace.members.some(m=>String(m.id)===change.employee && m.status==="Active")) throw bad("Select an active employee.");
+      const length = (Date.parse(change.end)-Date.parse(change.start))/86400000+1;
+      if (length<1 || length>366) throw bad("Select a range of 1 to 366 days.");
+      if (records.some(r=>r.kind==="leave" && r.employee===change.employee && r.status!=="Rejected" && r.day>=change.start && r.day<=change.end)) throw conflict("Leave already exists for this period.");
+      const requestId=randomUUID();
+      const at=new Date().toISOString();
+      for(let i=0;i<length;i++) records.push({id:randomUUID(),requestId,kind:"leave",employee:change.employee,actor:String(member.id),day:new Date(Date.parse(change.start)+86400000*i).toISOString().slice(0,10),detail:change.detail,leaveType:change.leaveType,status:"Pending",at,submittedAt:at});
     } else if (change.action === "resolve") {
       const record = records.find(row => row.id === change.id);
       if (!record) throw missing();
@@ -476,6 +638,16 @@ export function mountHr(router: Router, db: Database, config: ServerConfig, send
           records.push({ ...old, id: randomUUID(), employee: record.employee, day: record.day, actor: String(member.id), at: record.reviewedAt,
             kind: "attendance", status: "Recorded", detail: record.detail, presence: "Present", late: false, lateMinutes: undefined,
             checkIn: record.checkIn, checkOut: record.checkOut, sessions: undefined, punchInAt: undefined, punchOutAt: undefined });
+        }
+      }
+      if(record.kind==="leave"){
+        const group=record.requestId?records.filter(r=>r.requestId===record.requestId):[record];
+        for(const row of group){
+          row.submittedAt ??= row.at;
+          row.reviewedAt=new Date().toISOString();
+          row.reviewer=member.name;
+          row.status=change.status;
+          row.at=row.reviewedAt;
         }
       }
       record.status = change.status;

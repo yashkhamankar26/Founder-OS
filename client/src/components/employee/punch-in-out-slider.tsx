@@ -10,6 +10,7 @@ type Props = {
   sampledAt: number;
   busy: boolean;
   disabled: boolean;
+  completed?: boolean;
   onPunch: () => void;
 };
 
@@ -19,14 +20,14 @@ function formatTime(ms: number) {
     .map(part => String(part).padStart(2, "0")).join(":");
 }
 
-export default function PunchInOutSlider({ active, elapsedMs, sampledAt, busy, disabled, onPunch }: Props) {
+export default function PunchInOutSlider({ active, elapsedMs, sampledAt, busy, disabled, completed, onPunch }: Props) {
   const reduced = useReducedMotion();
   const [now, setNow] = useState(0);
   const [drag, setDrag] = useState<number>();
   const start = useRef<number | null>(null);
   const ignoreClick = useRef(false);
   const lastAction = useRef(-Infinity);
-  const label = active ? "PUNCH OUT" : "PUNCH IN";
+  const label = active ? "PUNCH OUT" : completed ? "DONE TODAY" : "PUNCH IN";
   const [travel, setTravel] = useState(136);
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -66,7 +67,7 @@ export default function PunchInOutSlider({ active, elapsedMs, sampledAt, busy, d
       <div className="text-[13px] text-white/80">Total Time</div>
       <time className="block text-base font-bold tabular-nums text-white">{formatTime(elapsedMs + (active ? Math.max(0, now - sampledAt) : 0))}</time>
     </div>
-    <motion.button ref={button} type="button" aria-label={label} aria-busy={busy} disabled={blocked}
+    <motion.button ref={button} type="button" title={completed?"Punch in again tomorrow at midnight IST":label} aria-label={label} aria-busy={busy} disabled={blocked}
       className="relative h-10 w-[176px] max-[350px]:w-[154px] touch-none select-none overflow-hidden rounded-full text-base font-medium tracking-wide max-[350px]:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400 disabled:cursor-not-allowed disabled:opacity-80"
       animate={{ backgroundColor: active ? "#237a56" : "#ffffff", color: active ? "#ffffff" : "#141918" }}
       transition={{duration: reduced ? 0 : 0.35}}
@@ -86,7 +87,7 @@ export default function PunchInOutSlider({ active, elapsedMs, sampledAt, busy, d
       onClick={event => { if (event.detail === 0 || !ignoreClick.current) commit(); }}>
       <motion.span className="absolute inset-0 grid place-items-center pl-4"
         animate={{opacity: active ? 0 : 1, y: active ? -8 : 0}} transition={{duration: reduced ? 0 : 0.25}}>
-        {busy ? "SAVING..." : "PUNCH IN"}
+        {busy ? "SAVING..." : label}
       </motion.span>
       <motion.span className="absolute inset-0 grid place-items-center"
         animate={{opacity: active ? 1 : 0, y: active ? 0 : 8}} transition={{duration: reduced ? 0 : 0.25}}>

@@ -7,7 +7,7 @@ import { getWorkspace, subscribe } from "@/lib/workspace-state";
 import { useSyncExternalStore } from "react";
 import { api, errorMessage } from "@/lib/api";
 
-type Punch = { attendanceDay: string; elapsedMs: number; activeSince?: string; canStart: boolean; today: string; checkIn?: string; checkOut?: string; requests: { day: string; issue?: string; status: string }[] };
+type Punch = { serverTime:string; attendanceDay: string; elapsedMs: number; activeSince?: string; canStart: boolean; today: string; checkIn?: string; checkOut?: string; requests: { day: string; issue?: string; status: string }[] };
 const field = "rounded-lg border border-white/20 bg-[#171b1f] p-2 text-white [color-scheme:dark]";
 export function CorrectionForm({ day, employees, onSave, onCancel, busy }: {
   day: string; employees?: { id: string; name: string }[]; onSave: (request: object, employee?: string) => void; onCancel: () => void; busy: boolean;
@@ -81,12 +81,18 @@ function Slider({ slug }: { slug: string }) {
     } catch (reason) { setError(errorMessage(reason)); setOpen(true); }
     finally { saving.current = false; setBusy(false); }
   }
+  useEffect(()=>{
+    if(!data)return;
+    const midnight=Date.parse(data.today+"T00:00:00+05:30")+86400000;
+    const timer=window.setTimeout(()=>window.dispatchEvent(new Event("attendance-updated")),Math.max(0,midnight-Date.parse(data.serverTime))+100);
+    return ()=>window.clearTimeout(timer);
+  },[data]);
   const active = Boolean(data?.checkIn && !data.checkOut);
   const blocked = !data || (!active && !data.canStart);
   const punch = () => {
     if (!blocked) void save({ action: active ? "out" : "in", expectedStart: data.activeSince });
   };
-  const slider = <PunchInOutSlider active={active} busy={busy} disabled={blocked} elapsedMs={data?.elapsedMs ?? 0}
+  const slider = <PunchInOutSlider active={active} completed={!!data?.checkOut} busy={busy} disabled={blocked} elapsedMs={data?.elapsedMs ?? 0}
     sampledAt={data?.sampledAt ?? 0} onPunch={punch}/>;
   return <div className="relative shrink-0 text-white">
     {open && <section className="fixed right-3 top-[72px] z-[90] max-h-[75dvh] w-[min(340px,90vw)] space-y-3 overflow-y-auto rounded-xl border border-white/15 bg-[#121619] p-4 shadow-2xl">
@@ -109,6 +115,7 @@ function Slider({ slug }: { slug: string }) {
             </div>
           )}
         </dl>
+        {data.checkOut && <p className="text-sm text-green-300">Done for today. Punch in again after midnight IST.</p>}
         <div className="flex justify-center sm:hidden">{slider}</div>
         {form ? <CorrectionForm day={data.today} busy={busy} onCancel={() => setForm(false)} onSave={request => void save({ action:"correction",request })} /> :
           <button className="text-sm text-green-300" onClick={() => setForm(true)}>Request correction</button>}

@@ -146,12 +146,9 @@ test("HR managers can record attendance and review leave within their workspace"
   assert.ok(stopped.elapsedMs >= firstPunch.elapsedMs);
   assert.equal((await addedUser.api("GET", clock)).elapsedMs, stopped.elapsedMs);
   await addedUser.api("POST", clock, { action: "out" }, 409);
-  const nextPunch = await addedUser.api("POST", clock, { action: "in" });
-  assert.ok(nextPunch.activeSince);
-  assert.ok(nextPunch.elapsedMs >= stopped.elapsedMs);
-  await addedUser.api("POST", clock, { action: "out", expectedStart: firstPunch.activeSince }, 409);
-  const completed = await addedUser.api("POST", clock, { action: "out", expectedStart: nextPunch.activeSince });
-  assert.equal((await addedUser.api("GET", clock)).elapsedMs, completed.elapsedMs);
+  assert.equal(stopped.canStart, false);
+  await addedUser.api("POST", clock, { action: "in" }, 409);
+  assert.equal((await addedUser.api("GET", clock)).canStart, false);
   assert.equal((await employee.api("GET", clock)).elapsedMs, 0);
   const day = new Date(Date.parse(data.today) - 86400000).toISOString().slice(0, 10);
   const request = { day, issue: "Missed Punch", checkIn: "09:30", checkOut: "18:30", detail: "Device issue" };

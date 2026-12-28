@@ -1,0 +1,1 @@
+{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"},{"v":{"$numberInt":"2"},"key":{"expiresAt":{"$numberInt":"1"}},"name":"expiresAt_1","expireAfterSeconds":{"$numberInt":"0"}}],"uuid":"f3f11b7b89644210855e0b4b36a1985b","collectionName":"accountLimits","type":"collection"}

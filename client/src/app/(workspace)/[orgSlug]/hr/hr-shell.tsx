@@ -81,6 +81,13 @@ export const links: [string, [string, string, Icon][]][] = [
 ];
 type Day = { day: string; present: number; absent: number; leave: number; late: number };
 type Data = {
+  salaryAssignments:{employee:string;structure:string;employment:string;effective:string;earnings:{name:string;amount:number}[];deductions:{name:string;amount:number}[]}[];
+  structures: {id:string;name:string;description:string;components:string[];employees:string[];active:boolean}[];
+  statutory: {year:number;enabled:boolean[];regime:string;slab:string;exemption:number;pfEmployee:number;pfEmployer:number;ceiling:number;esiEmployee:number;esiEmployer:number;threshold:number;ptState:string;monthly:number;annual:number;lwfState:string;lwfEmployee:number;lwfEmployer:number;frequency:string}[];
+  payroll: {period:string;stage:number;payslips?:{index:number;at:string;actor:string}[];history?:{stage:number;at:string;actor:string}[];reviewed?:number[];lines:{employeeId?:string;designation?:string;employee?:string;name:string;gross:number;deduction:number}[]}[];
+  policies: {id:string;name:string;description:string;location:string;cl:number;sl:number;el:number;carry:number;accrual:string;workflow:string;effective:string;active:boolean}[];
+  leaveTypes: {name:string;description:string;paid:boolean;days:number|null;carry:number|null;expiry:number;active:boolean}[];
+  allocations: {employee:string;year:string;days:number[]}[];
   assignments: {day:string;employee:string;shiftId:string|null;at:string;actor:string}[];
   shifts: { createdBy?:string; createdAt?:string; updatedAt?:string; updatedBy?:string; breakMinutes?:number; graceMinutes?:number; weekdays?:number[]; timezone?:string; id:string; name:string; code:string; description:string; type:string; start:string; end:string; status:string; employees:string[]; created:string }[];
   teams: { id: string; name: string; code?: string; description: string; department: string; location: string; lead: string; manager: string; members: string[]; status: string }[];
@@ -105,6 +112,10 @@ type Data = {
     manager?: string;
     managerId?: string;
     location?: string;
+    phone?:string;
+    salary?:number|null;
+    deduction?:number;
+    leave?: number | null;
     employment?: string;
     documents?: { name: string; verified: boolean }[];
     history?: { at: string; detail: string }[];
@@ -125,6 +136,8 @@ type Data = {
     checkOut?: string;
     lateMinutes?: number;
     issue?: string;
+    requestId?: string;
+    leaveType?: string;
     submittedAt?: string;
     reviewedAt?: string;
     reviewer?: string;
@@ -174,6 +187,10 @@ export default function HrLayout({ children }: { children: ReactNode }) {
   const adding = action === "add" || paramsForPage.has("add");
   const [expanded, setExpanded] = useState(page === "structure");
   const [attendanceOpen, setAttendanceOpen] = useState(page === "attendance");
+  const [payrollOpen,setPayrollOpen]=useState(page==="payroll");
+  const payrollLinks=[["structures","Salary Structures"],["assign","Assign Employee Salary"],["run","Run Monthly Payroll"],["review","Payroll Review"],["details","Payroll Run Details"],["payslips","Payslip Management"],["tax","Tax & Statutory Settings"]];
+  const [leaveOpen,setLeaveOpen] = useState(page === "leave");
+  const leaveLinks = [["requests","Leave Requests"],["calendar","Leave Calendar"],["balances","Leave Balances"],["types","Leave Types"],["policies","Leave Policies"]];
   const [shiftOpen,setShiftOpen] = useState(page === "shifts");
   const shiftLinks = [["create","Create Shift"],["edit","Edit Shift"],["assignment","Shift Assignment"]];
   const attendanceLinks = [
@@ -187,7 +204,7 @@ export default function HrLayout({ children }: { children: ReactNode }) {
   const [start, setStart] = useState("");
   const params = new URLSearchParams();
   if (start) params.set("start", start);
-  if ((page === "employees" && !employee) || page === "structure" || page === "shifts" || (page === "attendance" && ["daily", "logs", "manual", "regularization", "calendar"].includes(subpage))) params.set("photos", "1");
+  if ((page === "employees" && !employee) || page === "structure" || page === "payroll" || page === "leave" || page === "shifts" || (page === "attendance" && ["daily", "logs", "manual", "regularization", "calendar"].includes(subpage))) params.set("photos", "1");
   const dataUrl = params.size ? endpoint + "?" + params : endpoint;
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -291,7 +308,27 @@ export default function HrLayout({ children }: { children: ReactNode }) {
           {links.map(([group, entries]) => (
             <div key={group} className="mt-4">
               <h2 className="mb-2 px-2 text-[10px] font-medium uppercase text-white/55">{group}</h2>
-              {entries.map(([id, label, Icon]) => id === "shifts" ? (
+              {entries.map(([id, label, Icon]) => id === "payroll" ? (
+                <div key={id}>
+                  <div className={"flex items-center rounded-[7px] text-[12px] " + (page === id ? "bg-[#252626]" : "hover:bg-white/[0.06]")}>
+                    <Link className="flex h-[30px] flex-1 items-center gap-[9px] px-[9px]" href={base + id} onClick={() => { setPayrollOpen(true); setMenu(false); }}><Icon size={18} />{label}</Link>
+                    <button className="p-2" aria-expanded={payrollOpen} aria-label="Toggle Payroll & Salary" onClick={() => setPayrollOpen(!payrollOpen)}><CaretDown className={payrollOpen ? "rotate-180" : ""} /></button>
+                  </div>
+                  {payrollOpen && <div className="ml-4 border-l border-white/10 pl-2">{payrollLinks.map(([key, text]) =>
+                    <Link key={key} href={base + "payroll/" + key} onClick={() => setMenu(false)} aria-current={page === id && subpage === key ? "page" : undefined}
+                      className={"block rounded-md px-3 py-2 text-xs " + (page === id && subpage === key ? "bg-[#074425] text-green-300" : "hover:bg-white/10")}>•　{text}</Link>)}</div>}
+                </div>
+              ) : id === "leave" ? (
+                <div key={id}>
+                  <div className={"flex items-center rounded-[7px] text-[12px] " + (page === id ? "bg-[#252626]" : "hover:bg-white/[0.06]")}>
+                    <Link className="flex h-[30px] flex-1 items-center gap-[9px] px-[9px]" href={base + id} onClick={() => { setLeaveOpen(true); setMenu(false); }}><Icon size={18} />{label}</Link>
+                    <button className="p-2" aria-expanded={leaveOpen} aria-label="Toggle Leave Management" onClick={() => setLeaveOpen(!leaveOpen)}><CaretDown className={leaveOpen ? "rotate-180" : ""} /></button>
+                  </div>
+                  {leaveOpen && <div className="ml-4 border-l border-white/10 pl-2">{leaveLinks.map(([key, text]) =>
+                    <Link key={key} href={base + "leave/" + key} onClick={() => setMenu(false)} aria-current={page === id && subpage === key ? "page" : undefined}
+                      className={"block rounded-md px-3 py-2 text-xs " + (page === id && subpage === key ? "bg-[#074425] text-green-300" : "hover:bg-white/10")}>•　{text}</Link>)}</div>}
+                </div>
+              ) : id === "shifts" ? (
                 <div key={id}>
                   <div className={"flex items-center rounded-[7px] text-[12px] " + (page === id ? "bg-[#252626]" : "hover:bg-white/[0.06]")}>
                     <Link className="flex h-[30px] flex-1 items-center gap-[9px] px-[9px]" href={base + id} onClick={() => { setShiftOpen(true); setMenu(false); }}><Icon size={18} />{label}</Link>
@@ -375,7 +412,7 @@ export default function HrLayout({ children }: { children: ReactNode }) {
           Menu
         </button>
         <div className="hidden text-[12px] text-white/60 md:block">
-          {page === "shifts" ? <><Link href={base+"shifts"}>Shifts & Scheduling</Link> &nbsp; &gt; &nbsp; <strong>{shiftLinks.find(([key])=>key===subpage)?.[1] ?? "All Shifts"}</strong></> : page === "attendance" ? <><Link href={base + "attendance"}>Attendance</Link>　›　<strong className="text-white">{attendanceLinks.find(([key]) => key === subpage)?.[1] ?? "Attendance Overview"}</strong></> : page === "structure" ? <>
+          {page === "payroll" ? <><Link href={base+"payroll"}>Payroll & Salary</Link> &nbsp; &gt; &nbsp; <strong>{payrollLinks.find(([key])=>key===subpage)?.[1] ?? "Payroll Overview"}</strong></> : page === "leave" ? <><Link href={base+"leave"}>Leave Management</Link> &nbsp; &gt; &nbsp; <strong>{leaveLinks.find(([key])=>key===subpage)?.[1] ?? "Leave Overview"}</strong></> : page === "shifts" ? <><Link href={base+"shifts"}>Shifts & Scheduling</Link> &nbsp; &gt; &nbsp; <strong>{shiftLinks.find(([key])=>key===subpage)?.[1] ?? "All Shifts"}</strong></> : page === "attendance" ? <><Link href={base + "attendance"}>Attendance</Link>　›　<strong className="text-white">{attendanceLinks.find(([key]) => key === subpage)?.[1] ?? "Attendance Overview"}</strong></> : page === "structure" ? <>
             Organization Structure　›　{structure ? <Link href={base + "structure/" + (structure === "reporting" ? "teams" : structure === "designation" ? "designations" : "departments")}>
               {structure === "reporting" ? "Teams & Reporting Managers" : structure === "designation" ? "Designations" : "Departments"}
             </Link> : subpage === "positions" ? "Position Management" : subpage === "reporting-lines" ? "Reporting Lines" : "Organization Chart"}
