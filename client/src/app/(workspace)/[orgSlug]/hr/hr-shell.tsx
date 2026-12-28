@@ -100,6 +100,10 @@ type Data = {
   current: Day;
   total: number;
   requests: number;
+  lifecycleSettings?: [string[],string[]];
+  templates:{id:string;name:string;description:string;category:string;department:string;status:string;tasks:string[];at:string;actor:string}[];
+  offers:{id:string;candidate:string;name:string;email:string;role:string;department:string;salary:number;joining:string;status:string;created:string;sent?:string}[];
+  candidates:{created?:string;events?:{type:string;detail:string;at:string;actor:string;feedback?:string;interviewer?:string;mode?:string;feedbackAt?:string}[];id:string;name:string;email:string;phone:string;role:string;experience:number;rating:number;source:string;stage:string;at:string}[];
   positions: number;
   actions: number[];
   version: number;
@@ -136,6 +140,13 @@ type Data = {
     checkOut?: string;
     lateMinutes?: number;
     issue?: string;
+    job?:{department:string;location:string;employment:string;manager:string;applicants:number;state:string};
+    actor?:string;
+    requested?:string;exitType?:string;
+    exit?:boolean;
+    templateId?:string;startedAt?:string;
+    buddy?:string;target?:string;notes?:{text:string;at:string;actor:string}[];
+    tasks?:{name:string;done:boolean;owner?:string;due?:string;completedAt?:string}[];
     requestId?: string;
     leaveType?: string;
     submittedAt?: string;
@@ -187,6 +198,10 @@ export default function HrLayout({ children }: { children: ReactNode }) {
   const adding = action === "add" || paramsForPage.has("add");
   const [expanded, setExpanded] = useState(page === "structure");
   const [attendanceOpen, setAttendanceOpen] = useState(page === "attendance");
+  const [recruitOpen,setRecruitOpen]=useState(page==="recruitment")
+  const [onboardingOpen,setOnboardingOpen]=useState(page==="onboarding");
+  const recruitLinks=[["jobs","Job Openings"],["candidates","Candidate Directory"],["profile","Candidate Profile"],["interviews","Interview Management"],["offers","Offer Letters"]];
+  const onboardingLinks=[["templates","Onboarding Templates"],["details","Employee Onboarding Details"],["exits","Exit Requests"],["checklist","Offboarding Checklist"]];
   const [payrollOpen,setPayrollOpen]=useState(page==="payroll");
   const payrollLinks=[["structures","Salary Structures"],["assign","Assign Employee Salary"],["run","Run Monthly Payroll"],["review","Payroll Review"],["details","Payroll Run Details"],["payslips","Payslip Management"],["tax","Tax & Statutory Settings"]];
   const [leaveOpen,setLeaveOpen] = useState(page === "leave");
@@ -204,7 +219,7 @@ export default function HrLayout({ children }: { children: ReactNode }) {
   const [start, setStart] = useState("");
   const params = new URLSearchParams();
   if (start) params.set("start", start);
-  if ((page === "employees" && !employee) || page === "structure" || page === "payroll" || page === "leave" || page === "shifts" || (page === "attendance" && ["daily", "logs", "manual", "regularization", "calendar"].includes(subpage))) params.set("photos", "1");
+  if ((page === "employees" && !employee) || page === "structure" || page === "onboarding" || page === "payroll" || page === "leave" || page === "shifts" || (page === "attendance" && ["daily", "logs", "manual", "regularization", "calendar"].includes(subpage))) params.set("photos", "1");
   const dataUrl = params.size ? endpoint + "?" + params : endpoint;
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -308,7 +323,27 @@ export default function HrLayout({ children }: { children: ReactNode }) {
           {links.map(([group, entries]) => (
             <div key={group} className="mt-4">
               <h2 className="mb-2 px-2 text-[10px] font-medium uppercase text-white/55">{group}</h2>
-              {entries.map(([id, label, Icon]) => id === "payroll" ? (
+              {entries.map(([id, label, Icon]) => id === "onboarding" ? (
+                <div key={id}>
+                  <div className={"flex items-center rounded-[7px] text-[12px] " + (page === id ? "bg-[#252626]" : "hover:bg-white/[0.06]")}>
+                    <Link className="flex h-[30px] flex-1 items-center gap-[9px] px-[9px]" href={base + id} onClick={() => { setOnboardingOpen(true); setMenu(false); }}><Icon size={18} />{label}</Link>
+                    <button className="p-2" aria-expanded={onboardingOpen} aria-label="Toggle Onboarding & Offboarding" onClick={() => setOnboardingOpen(!onboardingOpen)}><CaretDown className={onboardingOpen ? "rotate-180" : ""} /></button>
+                  </div>
+                  {onboardingOpen && <div className="ml-4 border-l border-white/10 pl-2">{onboardingLinks.map(([key, text]) =>
+                    <Link key={key} href={base + id + "/" + key} onClick={() => setMenu(false)} aria-current={page === id && subpage === key ? "page" : undefined}
+                      className={"block rounded-md px-3 py-2 text-xs " + (page === id && subpage === key ? "bg-[#074425] text-green-300" : "hover:bg-white/10")}>•　{text}</Link>)}</div>}
+                </div>
+              ) : id === "recruitment" ? (
+                <div key={id}>
+                  <div className={"flex items-center rounded-[7px] text-[12px] " + (page === id ? "bg-[#252626]" : "hover:bg-white/[0.06]")}>
+                    <Link className="flex h-[30px] flex-1 items-center gap-[9px] px-[9px]" href={base + id} onClick={() => { setRecruitOpen(true); setMenu(false); }}><Icon size={18} />{label}</Link>
+                    <button className="p-2" aria-expanded={recruitOpen} aria-label="Toggle Recruitment" onClick={() => setRecruitOpen(!recruitOpen)}><CaretDown className={recruitOpen ? "rotate-180" : ""} /></button>
+                  </div>
+                  {recruitOpen && <div className="ml-4 border-l border-white/10 pl-2">{recruitLinks.map(([key, text]) =>
+                    <Link key={key} href={base + id + "/" + key} onClick={() => setMenu(false)} aria-current={page === id && subpage === key ? "page" : undefined}
+                      className={"block rounded-md px-3 py-2 text-xs " + (page === id && subpage === key ? "bg-[#074425] text-green-300" : "hover:bg-white/10")}>•　{text}</Link>)}</div>}
+                </div>
+              ) : id === "payroll" ? (
                 <div key={id}>
                   <div className={"flex items-center rounded-[7px] text-[12px] " + (page === id ? "bg-[#252626]" : "hover:bg-white/[0.06]")}>
                     <Link className="flex h-[30px] flex-1 items-center gap-[9px] px-[9px]" href={base + id} onClick={() => { setPayrollOpen(true); setMenu(false); }}><Icon size={18} />{label}</Link>
@@ -412,7 +447,7 @@ export default function HrLayout({ children }: { children: ReactNode }) {
           Menu
         </button>
         <div className="hidden text-[12px] text-white/60 md:block">
-          {page === "payroll" ? <><Link href={base+"payroll"}>Payroll & Salary</Link> &nbsp; &gt; &nbsp; <strong>{payrollLinks.find(([key])=>key===subpage)?.[1] ?? "Payroll Overview"}</strong></> : page === "leave" ? <><Link href={base+"leave"}>Leave Management</Link> &nbsp; &gt; &nbsp; <strong>{leaveLinks.find(([key])=>key===subpage)?.[1] ?? "Leave Overview"}</strong></> : page === "shifts" ? <><Link href={base+"shifts"}>Shifts & Scheduling</Link> &nbsp; &gt; &nbsp; <strong>{shiftLinks.find(([key])=>key===subpage)?.[1] ?? "All Shifts"}</strong></> : page === "attendance" ? <><Link href={base + "attendance"}>Attendance</Link>　›　<strong className="text-white">{attendanceLinks.find(([key]) => key === subpage)?.[1] ?? "Attendance Overview"}</strong></> : page === "structure" ? <>
+          {page === "onboarding" ? <><Link href={base+"onboarding"}>Onboarding & Offboarding</Link> &nbsp; &gt; &nbsp; <strong>{onboardingLinks.find(([key])=>key===subpage)?.[1] ?? "Employee Lifecycle"}</strong></> : page === "recruitment" ? <><Link href={base+"recruitment"}>Recruitment</Link> &nbsp; &gt; &nbsp; <strong>{recruitLinks.find(([key])=>key===subpage)?.[1] ?? "Overview"}</strong></> : page === "payroll" ? <><Link href={base+"payroll"}>Payroll & Salary</Link> &nbsp; &gt; &nbsp; <strong>{payrollLinks.find(([key])=>key===subpage)?.[1] ?? "Payroll Overview"}</strong></> : page === "leave" ? <><Link href={base+"leave"}>Leave Management</Link> &nbsp; &gt; &nbsp; <strong>{leaveLinks.find(([key])=>key===subpage)?.[1] ?? "Leave Overview"}</strong></> : page === "shifts" ? <><Link href={base+"shifts"}>Shifts & Scheduling</Link> &nbsp; &gt; &nbsp; <strong>{shiftLinks.find(([key])=>key===subpage)?.[1] ?? "All Shifts"}</strong></> : page === "attendance" ? <><Link href={base + "attendance"}>Attendance</Link>　›　<strong className="text-white">{attendanceLinks.find(([key]) => key === subpage)?.[1] ?? "Attendance Overview"}</strong></> : page === "structure" ? <>
             Organization Structure　›　{structure ? <Link href={base + "structure/" + (structure === "reporting" ? "teams" : structure === "designation" ? "designations" : "departments")}>
               {structure === "reporting" ? "Teams & Reporting Managers" : structure === "designation" ? "Designations" : "Departments"}
             </Link> : subpage === "positions" ? "Position Management" : subpage === "reporting-lines" ? "Reporting Lines" : "Organization Chart"}

@@ -45,6 +45,10 @@ export type Organization = {
   salaryAssignments?: import("../../routes/hr.routes.ts").SalaryAssignment[];
   salaryStructures?: import("../../routes/hr.routes.ts").SalaryStructure[];
   statutory?: import("../../routes/hr.routes.ts").Statutory[];
+  lifecycleSettings?: [string[],string[]];
+  onboardingTemplates?: import("../../routes/hr.routes.ts").OnboardingTemplate[];
+  offers?: import("../../routes/hr.routes.ts").Offer[];
+  candidates?: import("../../routes/hr.routes.ts").Candidate[];
   payrollRuns?: import("../../routes/hr.routes.ts").PayrollRun[];
   payrollDeductions?: Record<string,number>;
   leavePolicies?: import("../../routes/hr.routes.ts").LeavePolicy[];

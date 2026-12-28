@@ -29,6 +29,11 @@ const correction = z.strictObject({
 });
 export type HrRecord = z.output<typeof entry> & { id: string; status: string; actor: string; at?: string;
   requestId?: string; leaveType?: string;
+  job?:z.output<typeof opening>;
+  templateId?:string; startedAt?:string;
+  buddy?:string;target?:string;notes?:{text:string;at:string;actor:string}[];
+  requested?:string;exitType?:string;
+  exit?:boolean; tasks?:{name:string;done:boolean;owner?:string;due?:string;completedAt?:string}[];
   issue?: string; submittedAt?: string; reviewedAt?: string; reviewer?: string; punchInAt?: string; punchOutAt?: string;
   sessions?: { start: string; end?: string }[];
   manual?: boolean; location?: string; proof?: { id: string; name: string; mime: string; size: number } };
@@ -98,6 +103,13 @@ const statutory=z.strictObject({
   ptState:short.min(1),monthly:amount,annual:amount,lwfState:short.min(1),lwfEmployee:amount,lwfEmployer:amount,frequency:short.min(1)
 });
 export type Statutory=z.output<typeof statutory>;
+const opening=z.strictObject({department:short,location:short,employment:short,manager:short,applicants:z.number().int().min(0).max(1000000),state:z.enum(["Open","In Review","In Interview","On Hold","Closed"])});
+const candidate=z.strictObject({name:short.min(1),email:z.email().max(200),phone:short,role:short.min(1),experience:z.number().min(0).max(80),rating:z.number().min(0).max(5),source:short.min(1),stage:z.enum(["In Screening","In Interview","Offer Stage","Hired","Rejected"])});
+export type Candidate=z.output<typeof candidate>&{id:string;at:string;created?:string;events?:{type:string;detail:string;at:string;actor:string;feedback?:string;interviewer?:string;mode?:string;feedbackAt?:string}[]};
+const offer=z.strictObject({candidate:z.uuid(),role:short.min(1),department:short.min(1),salary:z.number().positive().max(1e12),joining:z.iso.date(),status:z.enum(["Draft","Pending Approval","Sent","Accepted","Declined"])});
+export type Offer=z.output<typeof offer>&{id:string;name:string;email:string;created:string;sent?:string};
+const onboardingTemplate=z.strictObject({name:short.min(1),description:short,category:z.enum(["Role Based","Department Based","Internship"]),department:short,status:z.enum(["Active","Draft","Archived"]),tasks:z.array(short.min(1)).min(1).max(30)});
+export type OnboardingTemplate=z.output<typeof onboardingTemplate>&{id:string;at:string;actor:string};
 const input = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("correction"), employee: title, request: correction }),
   z.strictObject({ action: z.literal("markAttendance"), day: z.iso.date(), employees: z.array(title).min(1).max(500),
@@ -112,6 +124,23 @@ const input = z.discriminatedUnion("action", [
   z.strictObject({ action:z.literal("assignShift"), employee:title, days:z.array(z.iso.date()).min(1).max(7), shiftId:z.uuid().nullable() }),
   z.strictObject({ action: z.literal("shift"), id: z.uuid().optional(), shift }),
   z.strictObject({action:z.literal("structure"),id:short.optional(),value:structure}),
+  z.strictObject({action:z.literal("interview"),id:z.uuid(),index:z.number().int().nonnegative().optional(),detail:title,interviewer:short,mode:z.enum(["Virtual","In-person"]),feedback:short.optional()}),
+  z.strictObject({action:z.literal("lifecycleSettings"),lists:z.tuple([z.array(short.min(1)).min(1).max(30),z.array(short.min(1)).min(1).max(30)])}),
+  z.strictObject({action:z.literal("onboardingTemplate"),id:z.uuid().optional(),value:onboardingTemplate}),
+  z.strictObject({action:z.literal("onboardingDetails"),id:z.uuid(),day:z.iso.date(),target:z.iso.date(),buddy:short,detail:title}),
+  z.strictObject({action:z.literal("onboardingTask"),id:z.uuid(),index:z.number().int().nonnegative(),owner:short,due:z.iso.date()}),
+  z.strictObject({action:z.literal("onboardingNote"),id:z.uuid(),text:title}),
+  z.strictObject({action:z.literal("onboard"),id:z.uuid()}),
+  z.strictObject({action:z.literal("finishExit"),id:z.uuid()}),
+  z.strictObject({action:z.literal("exitTask"),id:z.uuid(),index:z.number().int().nonnegative(),owner:short,due:z.iso.date()}),
+  z.strictObject({action:z.literal("exitNote"),id:z.uuid(),text:title}),
+  z.strictObject({action:z.literal("exitRequest"),id:z.uuid().optional(),employee:title,requested:z.iso.date(),day:z.iso.date(),exitType:z.enum(["Resignation","Retirement","End of Contract","Other"]),detail:title,status:z.enum(["Pending","Approved","Rejected"])}),
+  z.strictObject({action:z.literal("lifecycle"),templateId:z.uuid().optional(),employee:title,exit:z.boolean(),day:z.iso.date(),detail:title,tasks:z.array(short.min(1)).min(1).max(30)}),
+  z.strictObject({action:z.literal("task"),id:z.uuid(),index:z.number().int().nonnegative(),done:z.boolean()}),
+  z.strictObject({action:z.literal("offer"),id:z.uuid().optional(),value:offer}),
+  z.strictObject({action:z.literal("candidateEvent"),id:z.uuid(),type:z.enum(["Note","Interview","Stage"]),detail:title}),
+  z.strictObject({action:z.literal("candidates"),id:z.uuid().optional(),rows:z.array(candidate).min(1).max(500)}),
+  z.strictObject({action:z.literal("opening"),id:z.uuid().optional(),detail:title,job:opening}),
   z.strictObject({action:z.literal("statutory"),value:statutory}),
   z.strictObject({action:z.literal("generatePayslips"),period:short,indices:z.array(z.number().int().nonnegative()).min(1)}),
   z.strictObject({action:z.literal("reviewPayroll"),period:short,indices:z.array(z.number().int().nonnegative()),decision:z.enum(["review","return","approve"])}),
@@ -331,7 +360,7 @@ export function mountHr(router: Router, db: Database, config: ServerConfig, send
     }
     const attendance = [...departments].map(([name, ids]) => ({ name, total: ids.length, ...counts(today, ids.map(id => todayStates.get(id))) }));
     const pending = (kind: string) => records.filter(row => row.kind === kind && row.status === "Pending").length;
-    reply(res, { today, attendance, statutory:workspace.statutory??[], salaryAssignments:workspace.salaryAssignments??[], structures:workspace.salaryStructures??[], payroll:workspace.payrollRuns??[], policies:workspace.leavePolicies??policies, leaveTypes:workspace.leaveTypes??defaults, allocations: workspace.leaveAllocations ?? [], assignments: workspace.shiftAssignments ?? [], shifts: workspace.shifts ?? [], teams: workspace.hrTeams ?? [], designations: workspace.designations ?? [], departments: workspace.departments ?? [], days,
+    reply(res, { today, attendance, lifecycleSettings:workspace.lifecycleSettings, templates:workspace.onboardingTemplates??[], offers:workspace.offers??[], candidates:workspace.candidates??[], statutory:workspace.statutory??[], salaryAssignments:workspace.salaryAssignments??[], structures:workspace.salaryStructures??[], payroll:workspace.payrollRuns??[], policies:workspace.leavePolicies??policies, leaveTypes:workspace.leaveTypes??defaults, allocations: workspace.leaveAllocations ?? [], assignments: workspace.shiftAssignments ?? [], shifts: workspace.shifts ?? [], teams: workspace.hrTeams ?? [], designations: workspace.designations ?? [], departments: workspace.departments ?? [], days,
       week: days.slice(0, 5).map(day => counts(day, [...statesFor(day).values()])), current: counts(today, [...todayStates.values()]), members, records,
       total: active.size, requests: pending("leave") + pending("correction"), positions: pending("position"),
       actions: ["leave", "correction", "onboarding", "probation", "payroll"].map(pending), version: workspace.version });
@@ -550,6 +579,126 @@ export function mountHr(router: Router, db: Database, config: ServerConfig, send
       if(change.deduction>change.annual/12) throw bad("Deductions exceed monthly salary.");
       target.hrProfile.salary=change.annual;
       (workspace.payrollDeductions??={})[change.employee]=change.deduction;
+    } else if(change.action==="interview"){
+      const person=workspace.candidates?.find(c=>c.id===change.id);
+      if(!person) throw missing();
+      const events=person.events??=[];
+      const old=change.index===undefined?undefined:events[change.index];
+      if(change.index!==undefined&&old?.type!=="Interview") throw missing();
+      const at=new Date().toISOString();
+      person.at=at;
+      if(old&&change.feedback){old.feedback=change.feedback;old.feedbackAt=at;}
+      else {
+        const event={type:"Interview",detail:change.detail,interviewer:change.interviewer,mode:change.mode,at,actor:member.name};
+        if(old) events[change.index!]=event;
+        else events.push(event);
+      }
+    } else if(change.action==="lifecycleSettings"){
+      workspace.lifecycleSettings=change.lists;
+    } else if(change.action==="onboardingTemplate"){
+      const items=workspace.onboardingTemplates??=[];
+      const old=items.find(t=>t.id===change.id);
+      if(change.id&&!old) throw missing();
+      if(items.some(t=>t!==old&&t.name.toLowerCase()===change.value.name.toLowerCase())) throw conflict("Template name already exists.");
+      const saved={...change.value,id:old?.id??randomUUID(),at:new Date().toISOString(),actor:member.name};
+      if(old) items.splice(items.indexOf(old),1,saved);
+      else items.push(saved);
+    } else if(change.action==="onboardingDetails"||change.action==="onboardingTask"||change.action==="onboardingNote"||change.action==="onboard"){
+      const row=records.find(r=>r.id===change.id&&r.kind==="onboarding"&&!r.exit);
+      if(!row) throw missing();
+      const at=new Date().toISOString();
+      if(change.action==="onboardingDetails"){
+        if(change.target<change.day) throw bad("Target must follow the start date.");
+        row.day=change.day;row.target=change.target;row.buddy=change.buddy;row.detail=change.detail;
+      } else if(change.action==="onboardingTask"){
+        const task=row.tasks?.[change.index];
+        if(!task) throw missing();
+        task.owner=change.owner;task.due=change.due;
+      } else if(change.action==="onboardingNote"){
+        (row.notes??=[]).push({text:change.text,at,actor:member.name});
+      } else {
+        if(!row.tasks?.length||row.tasks.some(t=>!t.done)) throw bad("Complete every task first.");
+        row.status="Closed";
+      }
+      row.at=at;
+    } else if(change.action==="finishExit"||change.action==="exitTask"||change.action==="exitNote"){
+      const row=records.find(r=>r.id===change.id&&r.kind==="onboarding"&&r.exit);
+      if(!row||row.status==="Rejected"||row.status==="Pending"&&row.exitType) throw bad("Select an approved exit request.");
+      const at=new Date().toISOString();
+      if(change.action==="finishExit"){
+        if(!row.tasks?.length||row.tasks.some(t=>!t.done)) throw bad("Complete all exit tasks first.");
+        row.status="Closed";
+      } else if(change.action==="exitTask"){
+        const task=row.tasks?.[change.index];
+        if(!task||row.status==="Closed") throw bad("Select an open task.");
+        task.owner=change.owner;task.due=change.due;
+      } else (row.notes??=[]).push({text:change.text,actor:member.name,at});
+      row.at=at;
+    } else if(change.action==="exitRequest"){
+      const old=records.find(r=>r.id===change.id&&r.kind==="onboarding"&&r.exit);
+      if(change.id&&!old) throw missing();
+      if(!workspace.members.some(m=>String(m.id)===change.employee&&m.status==="Active")) throw bad("Choose an active employee.");
+      if(change.requested>todayInWorkspace()||change.day<change.requested) throw bad("Check the request and last working dates.");
+      if(old&&old.employee!==change.employee) throw bad("Employee cannot be changed after creation.");
+      if(old?.status==="Closed") throw conflict("This checklist is complete.");
+      if(change.status!=="Rejected"&&records.some(r=>r!==old&&r.exit&&r.employee===change.employee&&["Pending","Approved"].includes(r.status))) throw conflict("An exit request already exists.");
+      const at=new Date().toISOString();
+      const tasks=old?.tasks??(workspace.lifecycleSettings?.[1]??["Knowledge Transfer","Asset Return","Access Revocation","Payroll Settlement","Exit Interview","Final Documentation"]).map(name=>({name,done:false}));
+      const saved:HrRecord={...old,id:old?.id??randomUUID(),kind:"onboarding",exit:true,employee:change.employee,requested:change.requested,day:change.day,exitType:change.exitType,detail:change.detail,status:change.status,actor:String(member.id),at,startedAt:old?.startedAt??at,tasks};
+      if(old) records.splice(records.indexOf(old),1,saved);
+      else records.push(saved);
+    } else if(change.action==="lifecycle"){
+      if(change.templateId&&(change.exit||!workspace.onboardingTemplates?.some(t=>t.id===change.templateId&&t.status==="Active"))) throw bad("Select an active onboarding template.");
+      if(!workspace.members.some(m=>String(m.id)===change.employee&&m.status==="Active")) throw bad("Choose an active employee.");
+      if(records.some(r=>r.kind==="onboarding"&&r.employee===change.employee&&r.status==="Pending"&&!!r.exit===change.exit)) throw conflict("A workflow is already active.");
+      records.push({id:randomUUID(),kind:"onboarding",employee:change.employee,exit:change.exit,templateId:change.templateId,startedAt:new Date().toISOString(),day:change.day,detail:change.detail,actor:String(member.id),status:"Pending",at:new Date().toISOString(),tasks:change.tasks.map(name=>({name,done:false}))});
+    } else if(change.action==="task"){
+      const row=records.find(r=>r.kind==="onboarding"&&r.id===change.id);
+      if(!row?.tasks?.[change.index]) throw missing();
+      if(row.status==="Closed") throw conflict("Checklist already completed.");
+      row.tasks[change.index].done=change.done;
+      if(row.exit&&row.exitType&&row.status==="Pending") throw conflict("Approve the exit request first.");
+      if(row.exit&&row.status==="Rejected") throw conflict("This exit request was rejected.");
+
+      row.tasks[change.index].completedAt=change.done?new Date().toISOString():undefined;
+      row.status=row.exit&&row.exitType?"Approved":"Pending";
+      row.at=new Date().toISOString();
+    } else if(change.action==="offer"){
+      const items=workspace.offers??=[];
+      const old=items.find(o=>o.id===change.id);
+      if(change.id&&!old) throw missing();
+      const value=change.value;
+      const person=workspace.candidates?.find(c=>c.id===value.candidate);
+      if(!person) throw bad("Select a workspace candidate.");
+      const sent=["Sent","Accepted","Declined"].includes(value.status);
+      if(sent&&!old?.sent&&value.status!=="Sent") throw bad("Mark the offer as sent first.");
+      const today=todayInWorkspace();
+      const saved={...value,id:old?.id??randomUUID(),name:person.name,email:person.email,created:old?.created??today,sent:sent?old?.sent??today:undefined};
+      if(old) items.splice(items.indexOf(old),1,saved);
+      else items.push(saved);
+    } else if(change.action==="candidateEvent"){
+      const candidateRow=workspace.candidates?.find(c=>c.id===change.id);
+      if(!candidateRow) throw missing();
+      if(change.type==="Stage") candidateRow.stage=candidate.shape.stage.parse(change.detail);
+      candidateRow.at=new Date().toISOString();
+      (candidateRow.events??=[]).push({type:change.type,detail:change.detail,at:candidateRow.at,actor:member.name});
+    } else if(change.action==="candidates"){
+      const items=workspace.candidates??=[];
+      const old=items.find(c=>c.id===change.id);
+      if(change.id&&(!old||change.rows.length!==1)) throw bad("Select one candidate.");
+      for(const row of change.rows){
+        if(items.some(c=>c!==old&&c.email.toLowerCase()===row.email.toLowerCase())) throw conflict("Candidate email already exists.");
+        const saved={...old,...row,id:old?.id??randomUUID(),created:old?.created??old?.at??new Date().toISOString(),at:new Date().toISOString()};
+        if(old) items.splice(items.indexOf(old),1,saved);
+        else items.push(saved);
+      }
+    } else if(change.action==="opening"){
+      const old=records.find(r=>r.kind==="position"&&r.id===change.id);
+      if(change.id&&!old) throw missing();
+      const day=todayInWorkspace();
+      const row:HrRecord={id:randomUUID(),kind:"position",day,actor:String(member.id),...old,detail:change.detail,job:change.job,status:change.job.state==="Closed"?"Closed":"Pending",at:new Date().toISOString()};
+      if(old) records.splice(records.indexOf(old),1,row);
+      else records.push(row);
     } else if(change.action==="statutory"){
       workspace.statutory=(workspace.statutory??[]).filter(s=>s.year!==change.value.year);
       workspace.statutory.push(change.value);
@@ -624,6 +773,7 @@ export function mountHr(router: Router, db: Database, config: ServerConfig, send
     } else if (change.action === "resolve") {
       const record = records.find(row => row.id === change.id);
       if (!record) throw missing();
+      if(record.kind==="onboarding"&&record.tasks?.length) throw bad("Use the lifecycle checklist to complete this workflow.");
       if (record.status !== "Pending") throw conflict("Already reviewed.");
       if (["leave", "correction"].includes(record.kind) === (change.status === "Closed")) throw bad("Invalid decision.");
       if (record.kind === "correction") {
