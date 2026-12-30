@@ -2,13 +2,13 @@ import { randomUUID } from "node:crypto";
 import express from "express";
 import * as helmetModule from "helmet";
 const helmet = (helmetModule as any).default ?? helmetModule;
-import { denied, missing } from "./common/errors/app-error.ts";
-import { errorHandler } from "./common/middleware/error-handler.ts";
-import type { Database } from "./config/database.ts";
-import type { ServerConfig } from "./config/env.ts";
-import { createMailer } from "./infrastructure/email/mailer.ts";
-import { healthRoutes } from "./routes/health.routes.ts";
-import { v1Routes } from "./routes/v1.routes.ts";
+import { denied, missing } from "./common/errors/app-error.js";
+import { errorHandler } from "./common/middleware/error-handler.js";
+import type { Database } from "./config/database.js";
+import type { ServerConfig } from "./config/env.js";
+import { createMailer } from "./infrastructure/email/mailer.js";
+import { healthRoutes } from "./routes/health.routes.js";
+import { v1Routes } from "./routes/v1.routes.js";
 
 export function createApp(db: Database, config: ServerConfig, sendMail = createMailer(config)) {
   const app = express();
