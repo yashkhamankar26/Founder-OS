@@ -1,13 +1,13 @@
 import type { RequestHandler } from "express";
-import { bad, conflict } from "../common/errors/app-error.ts";
-import { parse } from "../common/middleware/validate-request.ts";
-import { paginate } from "../common/utils/pagination.ts";
-import { reply } from "../common/utils/reply.ts";
-import { todayInWorkspace } from "../common/utils/workspace-date.ts";
-import type { Database } from "../config/database.ts";
-import { postTransfer } from "../modules/transactions/transactions.service.ts";
-import { transferSchema } from "../modules/transactions/transactions.validation.ts";
-import { emptyLedger, publicAccounts } from "../modules/accounts/accounts.validation.ts";
+import { bad, conflict } from "../common/errors/app-error.js";
+import { parse } from "../common/middleware/validate-request.js";
+import { paginate } from "../common/utils/pagination.js";
+import { reply } from "../common/utils/reply.js";
+import { todayInWorkspace } from "../common/utils/workspace-date.js";
+import type { Database } from "../config/database.js";
+import { postTransfer } from "../modules/transactions/transactions.service.js";
+import { transferSchema } from "../modules/transactions/transactions.validation.js";
+import { emptyLedger, publicAccounts } from "../modules/accounts/accounts.validation.js";
 
 export const listAccounts: RequestHandler = (req, res) => {
   const { accounts } = req.workspace.state.accounts?.value ?? emptyLedger;

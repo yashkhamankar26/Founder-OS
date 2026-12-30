@@ -1,11 +1,11 @@
 import mongoose from "mongoose";
-import type { ServerConfig } from "./env.ts";
+import type { ServerConfig } from "./env.js";
 import {
   organizationSchema,
   type Organization,
-} from "../modules/organizations/organization.model.ts";
-import type { User } from "../modules/users/user.model.ts";
-import type { ExpenseReceiptFile } from "../modules/expenses/expense-receipts.service.ts";
+} from "../modules/organizations/organization.model.js";
+import type { User } from "../modules/users/user.model.js";
+import type { ExpenseReceiptFile } from "../modules/expenses/expense-receipts.service.js";
 
 export type Session = {
   _id: string;

@@ -1,12 +1,12 @@
-import type { Database } from "../config/database.ts";
-import type { SendMail } from "../infrastructure/email/mailer.ts";
-import { todayInWorkspace } from "../common/utils/workspace-date.ts";
-import { allowsAction, finances, staff } from "../modules/access/access.service.ts";
-import { emptyLedger } from "../modules/accounts/accounts.validation.ts";
-import { canUseReport, reportCsv } from "../modules/reports/reports.service.ts";
-import { postTransfer } from "../modules/transactions/transactions.service.ts";
+import type { Database } from "../config/database.js";
+import type { SendMail } from "../infrastructure/email/mailer.js";
+import { todayInWorkspace } from "../common/utils/workspace-date.js";
+import { allowsAction, finances, staff } from "../modules/access/access.service.js";
+import { emptyLedger } from "../modules/accounts/accounts.validation.js";
+import { canUseReport, reportCsv } from "../modules/reports/reports.service.js";
+import { postTransfer } from "../modules/transactions/transactions.service.js";
 
-import { runFollowUps } from "../modules/workflows/workflow.service.ts";
+import { runFollowUps } from "../modules/workflows/workflow.service.js";
 
 async function runTransfers(db: Database, now: Date) {
   const today = todayInWorkspace(now);

@@ -1,8 +1,8 @@
-﻿import { minor } from "../../common/utils/money.ts";
-import { todayInWorkspace, workspaceTimestamp } from "../../common/utils/workspace-date.ts";
-import type { Organization } from "../organizations/organization.model.ts";
-import type { ResourceState, ResourceValue } from "../organizations/organization.validation.ts";
-import type { Scenario } from "./workflow.validation.ts";
+﻿import { minor } from "../../common/utils/money.js";
+import { todayInWorkspace, workspaceTimestamp } from "../../common/utils/workspace-date.js";
+import type { Organization } from "../organizations/organization.model.js";
+import type { ResourceState, ResourceValue } from "../organizations/organization.validation.js";
+import type { Scenario } from "./workflow.validation.js";
 
 type Invoice = ResourceValue<"invoices">[number];
 type Transaction = ResourceValue<"transactions">[number];

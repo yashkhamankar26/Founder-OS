@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { runScheduledWork } from "../../src/jobs/worker.ts";
-import type { Account } from "../../src/modules/accounts/accounts.validation.ts";
-import { seedOrganization } from "../../scripts/seed.ts";
-import { createFixture } from "./fixtures.ts";
+import { runScheduledWork } from "../../src/jobs/worker.js";
+import type { Account } from "../../src/modules/accounts/accounts.validation.js";
+import { seedOrganization } from "../../scripts/seed.js";
+import { createFixture } from "./fixtures.js";
 
 test("MongoDB persists email OTP, sessions, workspace access and client mutations", async (t) => {
   const { db, config, client, register, mailTo, mailCode, password } =

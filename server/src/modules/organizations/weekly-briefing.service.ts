@@ -1,6 +1,6 @@
-import { cashFlow, invoicePosition, shift } from "../workflows/financial-position.ts";
-import { todayInWorkspace } from "../../common/utils/workspace-date.ts";
-import type { ResourceState } from "./organization.validation.ts";
+import { cashFlow, invoicePosition, shift } from "../workflows/financial-position.js";
+import { todayInWorkspace } from "../../common/utils/workspace-date.js";
+import type { ResourceState } from "./organization.validation.js";
 
 export function weeklyBriefing(state: ResourceState, now = new Date()) {
   const to = todayInWorkspace(now);

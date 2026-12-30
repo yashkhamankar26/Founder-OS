@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { Binary } from "mongodb";
-import { bad, missing } from "../../common/errors/app-error.ts";
-import type { Database } from "../../config/database.ts";
-import { receiptLimit } from "./expense-submission.validation.ts";
-import type { Expense } from "./expenses.validation.ts";
+import { bad, missing } from "../../common/errors/app-error.js";
+import type { Database } from "../../config/database.js";
+import { receiptLimit } from "./expense-submission.validation.js";
+import type { Expense } from "./expenses.validation.js";
 
 export type ExpenseReceiptRef = { id: string; name: string; size: number };
 export type ExpenseReceiptFile = ExpenseReceiptRef & {

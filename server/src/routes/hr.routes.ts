@@ -1,18 +1,18 @@
 import { randomUUID } from "node:crypto";
-import { mountDocuments, hrFiles, proofInput } from "./hr-documents.ts";
-import { validFile } from "../modules/expenses/expense-receipts.service.ts";
+import { mountDocuments, hrFiles, proofInput } from "./hr-documents.js";
+import { validFile } from "../modules/expenses/expense-receipts.service.js";
 import type { Router } from "express";
 import { z } from "zod";
-import type { Database } from "../config/database.ts";
-import type { ServerConfig } from "../config/env.ts";
-import type { SendMail } from "../infrastructure/email/mailer.ts";
-import { bad, conflict, denied, missing } from "../common/errors/app-error.ts";
-import { parse } from "../common/middleware/validate-request.ts";
-import { reply } from "../common/utils/reply.ts";
-import { todayInWorkspace } from "../common/utils/workspace-date.ts";
-import { title } from "../common/utils/record-validation.ts";
-import { emailInvitation, memberLabel, updateTeam } from "../modules/memberships/memberships.service.ts";
-import { enqueueAutomationChanges } from "../modules/workflows/automation.service.ts";
+import type { Database } from "../config/database.js";
+import type { ServerConfig } from "../config/env.js";
+import type { SendMail } from "../infrastructure/email/mailer.js";
+import { bad, conflict, denied, missing } from "../common/errors/app-error.js";
+import { parse } from "../common/middleware/validate-request.js";
+import { reply } from "../common/utils/reply.js";
+import { todayInWorkspace } from "../common/utils/workspace-date.js";
+import { title } from "../common/utils/record-validation.js";
+import { emailInvitation, memberLabel, updateTeam } from "../modules/memberships/memberships.service.js";
+import { enqueueAutomationChanges } from "../modules/workflows/automation.service.js";
 
 const entry = z.strictObject({
   kind: z.enum(["attendance", "leave", "correction", "onboarding", "probation", "payroll", "position", "announcement", "shift"]),
@@ -165,7 +165,7 @@ const input = z.discriminatedUnion("action", [
   })).min(1).max(100) }),
 ]);
 
-function profilePhoto(member: import("../modules/organizations/organization.model.ts").Member) {
+function profilePhoto(member: import("../modules/organizations/organization.model.js").Member) {
   const avatar = member.personal?.profile?.value?.avatar;
   return typeof avatar === "string" && /^data:image\/(png|jpeg|webp);base64,/.test(avatar) ? avatar : undefined;
 }

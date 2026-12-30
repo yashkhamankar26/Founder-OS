@@ -1,8 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
-import { bad, denied } from "../../common/errors/app-error.ts";
-import type { Role } from "../access/access.service.ts";
-import type { Member } from "../organizations/organization.model.ts";
-import type { Expense } from "./expenses.validation.ts";
+import { bad, denied } from "../../common/errors/app-error.js";
+import type { Role } from "../access/access.service.js";
+import type { Member } from "../organizations/organization.model.js";
+import type { Expense } from "./expenses.validation.js";
 
 export function scopedExpenses(rows: Expense[], member: Member, role: Role | undefined) {
   const visible = role === "employee" ? rows.filter((row) => row.createdBy === member.userId) : rows;

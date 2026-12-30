@@ -1,5 +1,5 @@
 ﻿import { z } from "zod";
-import { monetary, positive, title } from "../../common/utils/record-validation.ts";
+import { monetary, positive, title } from "../../common/utils/record-validation.js";
 
 const key = z.string().trim().min(1).max(120);
 const day = z.iso.date();

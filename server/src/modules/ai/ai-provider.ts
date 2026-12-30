@@ -1,8 +1,8 @@
 import { GoogleGenAI, FunctionCallingConfigMode, type Content, type FunctionCall, type Part } from "@google/genai";
-import { HttpError } from "../../common/errors/app-error.ts";
-import type { ServerConfig } from "../../config/env.ts";
-import { businessTools, type Context, type ToolResult } from "./ai-tools.ts";
-import { deferredInvoice } from "./ai-actions.ts";
+import { HttpError } from "../../common/errors/app-error.js";
+import type { ServerConfig } from "../../config/env.js";
+import { businessTools, type Context, type ToolResult } from "./ai-tools.js";
+import { deferredInvoice } from "./ai-actions.js";
 
 export function geminiClient(config: ServerConfig) {
   const apiKey = config.GEMINI_API_KEY || config.GOOGLE_API_KEY;

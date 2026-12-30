@@ -1,5 +1,5 @@
-import type { Member, Organization } from "../organizations/organization.model.ts";
-import { settledExpensePayment } from "../workflows/financial-position.ts";
+import type { Member, Organization } from "../organizations/organization.model.js";
+import { settledExpensePayment } from "../workflows/financial-position.js";
 
 export function employeeInbox(workspace: Organization, member: Member) {
   const read = new Set(member.employeeNotificationReadIds);

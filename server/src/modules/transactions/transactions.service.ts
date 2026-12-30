@@ -1,9 +1,9 @@
-import { bad, conflict } from "../../common/errors/app-error.ts";
-import { minor } from "../../common/utils/money.ts";
-import type { RecordId } from "../../common/utils/record-validation.ts";
-import { updateAccounts } from "../accounts/accounts.service.ts";
-import type { Ledger, Movement } from "../accounts/accounts.validation.ts";
-import type { Transaction, Transfer } from "./transactions.validation.ts";
+import { bad, conflict } from "../../common/errors/app-error.js";
+import { minor } from "../../common/utils/money.js";
+import type { RecordId } from "../../common/utils/record-validation.js";
+import { updateAccounts } from "../accounts/accounts.service.js";
+import type { Ledger, Movement } from "../accounts/accounts.validation.js";
+import type { Transaction, Transfer } from "./transactions.validation.js";
 
 export function attributePostedTransactions(records: Transaction[], before: Transaction[], memberId: RecordId) {
   const previous = new Map(before.map((row) => [String(row.id), row]));

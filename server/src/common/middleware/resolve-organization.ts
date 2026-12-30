@@ -1,9 +1,9 @@
 import type { RequestParamHandler } from "express";
-import type { Database } from "../../config/database.ts";
-import type { Member, Organization } from "../../modules/organizations/organization.model.ts";
-import { organizationId } from "../../modules/organizations/organization.validation.ts";
-import { missing } from "../errors/app-error.ts";
-import { parse } from "./validate-request.ts";
+import type { Database } from "../../config/database.js";
+import type { Member, Organization } from "../../modules/organizations/organization.model.js";
+import { organizationId } from "../../modules/organizations/organization.validation.js";
+import { missing } from "../errors/app-error.js";
+import { parse } from "./validate-request.js";
 
 declare global {
   namespace Express {

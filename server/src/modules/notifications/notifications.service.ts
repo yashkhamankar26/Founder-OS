@@ -1,6 +1,6 @@
-import type { RecordId } from "../../common/utils/record-validation.ts";
-import { hasRole, staff } from "../access/access.service.ts";
-import type { Member, Organization } from "../organizations/organization.model.ts";
+import type { RecordId } from "../../common/utils/record-validation.js";
+import { hasRole, staff } from "../access/access.service.js";
+import type { Member, Organization } from "../organizations/organization.model.js";
 
 export function notifyNewExpenses(workspace: Organization, submitter: Member, previousIds: ReadonlySet<RecordId>) {
   const submitted = workspace.state.expenses?.value.filter((row) => !previousIds.has(row.id) && row.status === "Pending") ?? [];

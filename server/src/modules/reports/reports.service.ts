@@ -1,10 +1,10 @@
-import { todayInWorkspace } from "../../common/utils/workspace-date.ts";
-import { expensePaidMinor, invoicePosition, recordDay } from "../workflows/financial-position.ts";
-import { minor } from "../../common/utils/money.ts";
-import { allowsResource, customRole, hasModuleAccess, roleLabel } from "../access/access.service.ts";
-import type { Member, Organization } from "../organizations/organization.model.ts";
-import { resources } from "../organizations/organization.validation.ts";
-import type { Report } from "./reports.validation.ts";
+import { todayInWorkspace } from "../../common/utils/workspace-date.js";
+import { expensePaidMinor, invoicePosition, recordDay } from "../workflows/financial-position.js";
+import { minor } from "../../common/utils/money.js";
+import { allowsResource, customRole, hasModuleAccess, roleLabel } from "../access/access.service.js";
+import type { Member, Organization } from "../organizations/organization.model.js";
+import { resources } from "../organizations/organization.validation.js";
+import type { Report } from "./reports.validation.js";
 
 export function csv(rows: unknown[][]) {
   return (

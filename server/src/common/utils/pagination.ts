@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { parse } from "../middleware/validate-request.ts";
+import { parse } from "../middleware/validate-request.js";
 
 const pagination = z.object({
   page: z.coerce.number().int().min(1).max(100_000).default(1),

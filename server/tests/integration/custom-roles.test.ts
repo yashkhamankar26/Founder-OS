@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
-import { todayInWorkspace } from "../../src/common/utils/workspace-date.ts";
-import { runScheduledWork } from "../../src/jobs/worker.ts";
-import { createFixture } from "./fixtures.ts";
+import { todayInWorkspace } from "../../src/common/utils/workspace-date.js";
+import { runScheduledWork } from "../../src/jobs/worker.js";
+import { createFixture } from "./fixtures.js";
 
 test("custom roles are persistent, assignable, and enforced across workspace data and actions", async (t) => {
   const { db, register, mailTo } = await createFixture(t);

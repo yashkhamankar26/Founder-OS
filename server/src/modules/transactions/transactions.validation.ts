@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { id, monetary, positive, records, status, text, title } from "../../common/utils/record-validation.ts";
+import { id, monetary, positive, records, status, text, title } from "../../common/utils/record-validation.js";
 
 export const transactionsSchema = records({
   description: title, amount: monetary, status: status("Completed", "Pending", "Failed"), kind: status("Income", "Expense"),

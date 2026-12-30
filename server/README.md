@@ -21,7 +21,7 @@ Set `MONGODB_URI` and `MONGODB_DATABASE` in `.env` for your deployment. The clie
 
 ## Server structure
 
-- `src/app.ts` creates the Express app. `src/server.ts` starts the listener and the scheduled transfer and report worker.
+- `src/app.js` creates the Express app. `src/server.js` starts the listener and the scheduled transfer and report worker.
 - `src/config` loads environment settings and opens the database. `src/common` contains shared middleware, validation, error handling, and utilities.
 - `src/routes` registers Express endpoints and their middleware, including health checks, auth, and organization routes. `/api/v1/workspaces/:orgId` remains available to the existing client.
 - `src/controller` contains the request handlers used by the routes.

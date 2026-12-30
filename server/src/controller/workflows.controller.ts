@@ -1,18 +1,18 @@
 ﻿import { z } from "zod";
 import type { RequestHandler } from "express";
-import { bad, denied } from "../common/errors/app-error.ts";
-import { parse } from "../common/middleware/validate-request.ts";
-import { reply } from "../common/utils/reply.ts";
-import { todayInWorkspace } from "../common/utils/workspace-date.ts";
-import type { Database } from "../config/database.ts";
-import type { ServerConfig } from "../config/env.ts";
-import type { SendMail } from "../infrastructure/email/mailer.ts";
-import { allowsResource } from "../modules/access/access.service.ts";
-import { reportCsv } from "../modules/reports/reports.service.ts";
-import { resources } from "../modules/organizations/organization.validation.ts";
-import { commitImport, prepareImport } from "../modules/workflows/workflow-imports.ts";
-import { applyWorkflow, reviewReminder, workflowView } from "../modules/workflows/workflow.service.ts";
-import { importInput, reminderDraft, workflowAction } from "../modules/workflows/workflow.validation.ts";
+import { bad, denied } from "../common/errors/app-error.js";
+import { parse } from "../common/middleware/validate-request.js";
+import { reply } from "../common/utils/reply.js";
+import { todayInWorkspace } from "../common/utils/workspace-date.js";
+import type { Database } from "../config/database.js";
+import type { ServerConfig } from "../config/env.js";
+import type { SendMail } from "../infrastructure/email/mailer.js";
+import { allowsResource } from "../modules/access/access.service.js";
+import { reportCsv } from "../modules/reports/reports.service.js";
+import { resources } from "../modules/organizations/organization.validation.js";
+import { commitImport, prepareImport } from "../modules/workflows/workflow-imports.js";
+import { applyWorkflow, reviewReminder, workflowView } from "../modules/workflows/workflow.service.js";
+import { importInput, reminderDraft, workflowAction } from "../modules/workflows/workflow.validation.js";
 
 const viewQuery = z.object({ cutoff: z.iso.date().optional(), days: z.coerce.number().int().min(1).max(366).default(30) });
 

@@ -1,8 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
-import { bad, conflict, denied } from "../../common/errors/app-error.ts";
-import { minor } from "../../common/utils/money.ts";
-import type { RecordId } from "../../common/utils/record-validation.ts";
-import type { Ledger, Movement } from "./accounts.validation.ts";
+import { bad, conflict, denied } from "../../common/errors/app-error.js";
+import { minor } from "../../common/utils/money.js";
+import type { RecordId } from "../../common/utils/record-validation.js";
+import type { Ledger, Movement } from "./accounts.validation.js";
 
 export function checkAccountUpdate(previous: Ledger, ledger: Ledger) {
   if (!isDeepStrictEqual(ledger.movements, previous.movements)) throw denied();

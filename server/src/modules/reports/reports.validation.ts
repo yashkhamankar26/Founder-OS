@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { records, status, title } from "../../common/utils/record-validation.ts";
+import { records, status, title } from "../../common/utils/record-validation.js";
 
 export const reportsSchema = records({
   name: title, category: title, status: status("Ready", "Processing", "Failed", "Draft"),

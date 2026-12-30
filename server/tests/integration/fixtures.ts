@@ -6,10 +6,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { TestContext } from "node:test";
 import type { Server } from "node:http";
-import { readConfig } from "../../src/config/env.ts";
-import { connectDatabase, type Database } from "../../src/config/database.ts";
-import { createApp } from "../../src/app.ts";
-import { createMailer, type SendMail } from "../../src/infrastructure/email/mailer.ts";
+import { readConfig } from "../../src/config/env.js";
+import { connectDatabase, type Database } from "../../src/config/database.js";
+import { createApp } from "../../src/app.js";
+import { createMailer, type SendMail } from "../../src/infrastructure/email/mailer.js";
 
 export async function createFixture(t: TestContext, reminderMail?: SendMail) {
   const mailDir = await mkdtemp(join(tmpdir(), "founder-os-mail-"));

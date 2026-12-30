@@ -1,18 +1,18 @@
 import { Router, type RequestHandler } from "express";
-import { requirePermission } from "../common/middleware/require-permission.ts";
-import { resolveOrganization } from "../common/middleware/resolve-organization.ts";
-import type { Database } from "../config/database.ts";
-import type { ServerConfig } from "../config/env.ts";
-import { createOrganizationController } from "../controller/organization.controller.ts";
-import type { SendMail } from "../infrastructure/email/mailer.ts";
-import { finances, managers, staff } from "../modules/access/access.service.ts";
-import { mountAccountRoutes } from "./accounts.routes.ts";
-import { mountExpenseSubmissionRoutes } from "./expense-submission.routes.ts";
+import { requirePermission } from "../common/middleware/require-permission.js";
+import { resolveOrganization } from "../common/middleware/resolve-organization.js";
+import type { Database } from "../config/database.js";
+import type { ServerConfig } from "../config/env.js";
+import { createOrganizationController } from "../controller/organization.controller.js";
+import type { SendMail } from "../infrastructure/email/mailer.js";
+import { finances, managers, staff } from "../modules/access/access.service.js";
+import { mountAccountRoutes } from "./accounts.routes.js";
+import { mountExpenseSubmissionRoutes } from "./expense-submission.routes.js";
 
-import { mountWorkflowRoutes } from "./workflows.routes.ts";
-import { mountAutomationRoutes } from "./automation.routes.ts";
-import { mountFounderAi } from "../modules/ai/ai-routes.ts";
-import { mountHr } from "./hr.routes.ts";
+import { mountWorkflowRoutes } from "./workflows.routes.js";
+import { mountAutomationRoutes } from "./automation.routes.js";
+import { mountFounderAi } from "../modules/ai/ai-routes.js";
+import { mountHr } from "./hr.routes.js";
 
 export function organizationRoutes(db: Database, config: ServerConfig, requireUser: RequestHandler, sendMail: SendMail) {
   const router = Router();

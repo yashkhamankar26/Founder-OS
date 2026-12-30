@@ -2,12 +2,12 @@ import { createCipheriv, createDecipheriv, hkdfSync, randomBytes, randomUUID } f
 import { Binary } from "mongodb";
 import type { Router, Request } from "express";
 import { z } from "zod";
-import { bad, conflict, missing } from "../common/errors/app-error.ts";
-import { parse } from "../common/middleware/validate-request.ts";
-import { reply } from "../common/utils/reply.ts";
-import type { ServerConfig } from "../config/env.ts";
-import type { Database } from "../config/database.ts";
-import { validFile } from "../modules/expenses/expense-receipts.service.ts";
+import { bad, conflict, missing } from "../common/errors/app-error.js";
+import { parse } from "../common/middleware/validate-request.js";
+import { reply } from "../common/utils/reply.js";
+import type { ServerConfig } from "../config/env.js";
+import type { Database } from "../config/database.js";
+import { validFile } from "../modules/expenses/expense-receipts.service.js";
 
 const upload = z.strictObject({
   name: z.string().trim().min(1).max(200).regex(/^[^\x00-\x1f/\\]+$/),

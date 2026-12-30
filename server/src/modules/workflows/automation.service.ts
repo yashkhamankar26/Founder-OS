@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
-import type { Database } from "../../config/database.ts";
-import { bad, conflict, denied, missing } from "../../common/errors/app-error.ts";
-import { minor } from "../../common/utils/money.ts";
-import { allowsResource, memberRole } from "../access/access.service.ts";
-import type { Member, Organization } from "../organizations/organization.model.ts";
-import { resources, type ResourceKey } from "../organizations/organization.validation.ts";
-import { canUseReport } from "../reports/reports.service.ts";
-import type { Report } from "../reports/reports.validation.ts";
-import { expensePaidMinor, forecast, paidMinor, recordDay, shift } from "./financial-position.ts";
-import type { AutomationItem, AutomationState, Rule, Run, Template, automationSettings } from "./automation.validation.ts";
+import type { Database } from "../../config/database.js";
+import { bad, conflict, denied, missing } from "../../common/errors/app-error.js";
+import { minor } from "../../common/utils/money.js";
+import { allowsResource, memberRole } from "../access/access.service.js";
+import type { Member, Organization } from "../organizations/organization.model.js";
+import { resources, type ResourceKey } from "../organizations/organization.validation.js";
+import { canUseReport } from "../reports/reports.service.js";
+import type { Report } from "../reports/reports.validation.js";
+import { expensePaidMinor, forecast, paidMinor, recordDay, shift } from "./financial-position.js";
+import type { AutomationItem, AutomationState, Rule, Run, Template, automationSettings } from "./automation.validation.js";
 import type { z } from "zod";
 
 const active = (run: Run) => run.status === "Queued" || run.status === "Running";

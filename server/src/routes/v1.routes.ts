@@ -1,8 +1,8 @@
 import express, { Router } from "express";
 import { authenticate } from "../common/middleware/authenticate.js";
-import type { Database } from "../config/database.ts";
-import type { ServerConfig } from "../config/env.ts";
-import type { SendMail } from "../infrastructure/email/mailer.ts";
+import type { Database } from "../config/database.js";
+import type { ServerConfig } from "../config/env.js";
+import type { SendMail } from "../infrastructure/email/mailer.js";
 import { authRoutes } from "./auth.routes.js";
 import { organizationRoutes } from "./organization.routes.js";
 

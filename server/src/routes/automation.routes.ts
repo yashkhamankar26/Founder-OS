@@ -1,11 +1,11 @@
 import type { Router } from "express";
-import type { Database } from "../config/database.ts";
-import { bad, denied } from "../common/errors/app-error.ts";
-import { parse } from "../common/middleware/validate-request.ts";
-import { reply } from "../common/utils/reply.ts";
-import { memberRole } from "../modules/access/access.service.ts";
-import { automationProjection, automationInbox, completeOnboardingItem, saveAutomationRule } from "../modules/workflows/automation.service.ts";
-import { automationSettings, type Rule } from "../modules/workflows/automation.validation.ts";
+import type { Database } from "../config/database.js";
+import { bad, denied } from "../common/errors/app-error.js";
+import { parse } from "../common/middleware/validate-request.js";
+import { reply } from "../common/utils/reply.js";
+import { memberRole } from "../modules/access/access.service.js";
+import { automationProjection, automationInbox, completeOnboardingItem, saveAutomationRule } from "../modules/workflows/automation.service.js";
+import { automationSettings, type Rule } from "../modules/workflows/automation.validation.js";
 
 export function mountAutomationRoutes(router: Router, db: Database) {
   router.get("/:orgId/automations", async (req, res) => {

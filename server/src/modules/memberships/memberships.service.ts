@@ -1,11 +1,11 @@
 import { isDeepStrictEqual } from "node:util";
-import type { Database } from "../../config/database.ts";
-import type { ServerConfig } from "../../config/env.ts";
-import type { SendMail } from "../../infrastructure/email/mailer.ts";
-import { bad, conflict, denied, missing } from "../../common/errors/app-error.ts";
-import { canManageAssignment, memberRole, resolveRoleInput, roleAssignment, roleLabel } from "../access/access.service.ts";
-import type { Member, Organization } from "../organizations/organization.model.ts";
-import type { MemberInput } from "./memberships.validation.ts";
+import type { Database } from "../../config/database.js";
+import type { ServerConfig } from "../../config/env.js";
+import type { SendMail } from "../../infrastructure/email/mailer.js";
+import { bad, conflict, denied, missing } from "../../common/errors/app-error.js";
+import { canManageAssignment, memberRole, resolveRoleInput, roleAssignment, roleLabel } from "../access/access.service.js";
+import type { Member, Organization } from "../organizations/organization.model.js";
+import type { MemberInput } from "./memberships.validation.js";
 
 function invitationDate(member: Member) {
   if (member.invitedAt || member.lastInviteAt) return member.invitedAt ?? member.lastInviteAt;

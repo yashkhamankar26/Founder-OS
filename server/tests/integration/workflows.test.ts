@@ -1,9 +1,9 @@
 ﻿import assert from "node:assert/strict";
 import { test } from "node:test";
-import { todayInWorkspace } from "../../src/common/utils/workspace-date.ts";
-import { shift } from "../../src/modules/workflows/financial-position.ts";
-import { runScheduledWork } from "../../src/jobs/worker.ts";
-import { createFixture } from "./fixtures.ts";
+import { todayInWorkspace } from "../../src/common/utils/workspace-date.js";
+import { shift } from "../../src/modules/workflows/financial-position.js";
+import { runScheduledWork } from "../../src/jobs/worker.js";
+import { createFixture } from "./fixtures.js";
 
 const today = todayInWorkspace();
 const day = (offset: number) => shift(today, offset);

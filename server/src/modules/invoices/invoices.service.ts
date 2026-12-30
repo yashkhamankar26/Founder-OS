@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { conflict, missing } from "../../common/errors/app-error.ts";
-import { parse } from "../../common/middleware/validate-request.ts";
-import type { Database } from "../../config/database.ts";
-import type { SendMail } from "../../infrastructure/email/mailer.ts";
-import type { Organization } from "../organizations/organization.model.ts";
+import { conflict, missing } from "../../common/errors/app-error.js";
+import { parse } from "../../common/middleware/validate-request.js";
+import type { Database } from "../../config/database.js";
+import type { SendMail } from "../../infrastructure/email/mailer.js";
+import type { Organization } from "../organizations/organization.model.js";
 
 export async function sendInvoiceReminder(db: Database, sendMail: SendMail, workspace: Organization, invoiceId: string) {
   const invoice = workspace.state.invoices?.value.find((row) => String(row.id) === invoiceId);

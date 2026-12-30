@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { id, positive, records, status, text, title } from "../../common/utils/record-validation.ts";
+import { id, positive, records, status, text, title } from "../../common/utils/record-validation.js";
 
 const expenseReview = z.object({
   memberId: id, status: status("Approved", "Rejected"), amount: positive, at: z.iso.datetime(),

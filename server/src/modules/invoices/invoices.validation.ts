@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { generalObject, positive, records, status, title } from "../../common/utils/record-validation.ts";
+import { generalObject, positive, records, status, title } from "../../common/utils/record-validation.js";
 
 export const invoicesSchema = records({
   client: title, amount: positive, status: status("Paid", "Overdue", "Pending", "Draft"),

@@ -1,6 +1,6 @@
 import { z } from "zod";
-import type { Member } from "../organizations/organization.model.ts";
-import { memberRole } from "../access/access.service.ts";
+import type { Member } from "../organizations/organization.model.js";
+import { memberRole } from "../access/access.service.js";
 
 const access = z.strictObject({
   enabled: z.boolean(), finance: z.boolean(), expenses: z.boolean(), invoices: z.boolean(),

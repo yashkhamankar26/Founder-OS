@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { bad, conflict, HttpError, missing } from "../../common/errors/app-error.ts";
-import { todayInWorkspace } from "../../common/utils/workspace-date.ts";
-import type { Database } from "../../config/database.ts";
-import type { ServerConfig } from "../../config/env.ts";
-import type { SendMail } from "../../infrastructure/email/mailer.ts";
-import type { Member, Organization } from "../organizations/organization.model.ts";
-import { updateState } from "../organizations/organization-state.service.ts";
-import { expenseReceiptRef, storeExpenseReceipt, type ExpenseReceiptRef } from "./expense-receipts.service.ts";
-import type { ExpenseDraftFields, ExpenseDraftInput, ExpenseSubmissionInput } from "./expense-submission.validation.ts";
-import { scopedExpenses } from "./expenses.service.ts";
+import { bad, conflict, HttpError, missing } from "../../common/errors/app-error.js";
+import { todayInWorkspace } from "../../common/utils/workspace-date.js";
+import type { Database } from "../../config/database.js";
+import type { ServerConfig } from "../../config/env.js";
+import type { SendMail } from "../../infrastructure/email/mailer.js";
+import type { Member, Organization } from "../organizations/organization.model.js";
+import { updateState } from "../organizations/organization-state.service.js";
+import { expenseReceiptRef, storeExpenseReceipt, type ExpenseReceiptRef } from "./expense-receipts.service.js";
+import type { ExpenseDraftFields, ExpenseDraftInput, ExpenseSubmissionInput } from "./expense-submission.validation.js";
+import { scopedExpenses } from "./expenses.service.js";
 
 export type ExpenseDraft = {
   fields: ExpenseDraftFields;

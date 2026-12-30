@@ -1,8 +1,8 @@
 ﻿import type { Router } from "express";
-import type { Database } from "../config/database.ts";
-import type { ServerConfig } from "../config/env.ts";
-import { createWorkflowController } from "../controller/workflows.controller.ts";
-import type { SendMail } from "../infrastructure/email/mailer.ts";
+import type { Database } from "../config/database.js";
+import type { ServerConfig } from "../config/env.js";
+import { createWorkflowController } from "../controller/workflows.controller.js";
+import type { SendMail } from "../infrastructure/email/mailer.js";
 
 export function mountWorkflowRoutes(router: Router, db: Database, config: ServerConfig, sendMail: SendMail) {
   const controller = createWorkflowController(db, config, sendMail);

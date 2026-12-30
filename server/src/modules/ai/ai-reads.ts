@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { todayInWorkspace } from "../../common/utils/workspace-date.ts";
-import { minor } from "../../common/utils/money.ts";
-import { memberRole } from "../access/access.service.ts";
-import { memberLabel } from "../memberships/memberships.service.ts";
-import { scopedExpenses } from "../expenses/expenses.service.ts";
-import { cashFlow, recordDay, shift } from "../workflows/financial-position.ts";
-import { defaultSettings, rolePolicy } from "./ai-settings.ts";
-import type { AddRead, Context, read } from "./ai-tools.ts";
+import { todayInWorkspace } from "../../common/utils/workspace-date.js";
+import { minor } from "../../common/utils/money.js";
+import { memberRole } from "../access/access.service.js";
+import { memberLabel } from "../memberships/memberships.service.js";
+import { scopedExpenses } from "../expenses/expenses.service.js";
+import { cashFlow, recordDay, shift } from "../workflows/financial-position.js";
+import { defaultSettings, rolePolicy } from "./ai-settings.js";
+import type { AddRead, Context, read } from "./ai-tools.js";
 
 const empty = z.strictObject({});
 const text = z.string().trim().min(1).max(120);

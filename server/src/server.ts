@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { createApp } from "./app.ts";
-import { connectDatabase } from "./config/database.ts";
-import { readConfig } from "./config/env.ts";
-import { createMailer } from "./infrastructure/email/mailer.ts";
-import { startWorker } from "./jobs/worker.ts";
+import { createApp } from "./app.js";
+import { connectDatabase } from "./config/database.js";
+import { readConfig } from "./config/env.js";
+import { createMailer } from "./infrastructure/email/mailer.js";
+import { startWorker } from "./jobs/worker.js";
 
 async function main() {
   const config = readConfig();

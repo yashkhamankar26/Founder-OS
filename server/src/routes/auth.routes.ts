@@ -1,10 +1,10 @@
 import { Router, type RequestHandler } from "express";
 import { rateLimit } from "express-rate-limit";
-import { HttpError } from "../common/errors/app-error.ts";
-import type { Database } from "../config/database.ts";
-import type { ServerConfig } from "../config/env.ts";
-import { createAuthController } from "../controller/auth.controller.ts";
-import type { SendMail } from "../infrastructure/email/mailer.ts";
+import { HttpError } from "../common/errors/app-error.js";
+import type { Database } from "../config/database.js";
+import type { ServerConfig } from "../config/env.js";
+import { createAuthController } from "../controller/auth.controller.js";
+import type { SendMail } from "../infrastructure/email/mailer.js";
 
 export function authRoutes(db: Database, config: ServerConfig, sendMail: SendMail, requireUser: RequestHandler) {
   const router = Router();

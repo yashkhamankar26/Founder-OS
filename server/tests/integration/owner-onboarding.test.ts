@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createFixture } from "./fixtures.ts";
+import { createFixture } from "./fixtures.js";
 
 test("a new owner verifies email, creates an organization, then signs in", async (t) => {
   const { client, db, mailCode, password } = await createFixture(t);

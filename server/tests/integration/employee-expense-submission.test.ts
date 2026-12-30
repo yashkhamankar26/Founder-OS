@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
-import { createFixture } from "./fixtures.ts";
+import { createFixture } from "./fixtures.js";
 
 test("employees can privately draft, submit, and download expenses with a 10 MB receipt", async (t) => {
   const { register } = await createFixture(t);

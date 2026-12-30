@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createFixture } from "./fixtures.ts";
+import { createFixture } from "./fixtures.js";
 
 test("HR managers can record attendance and review leave within their workspace", async t => {
   const { register } = await createFixture(t);

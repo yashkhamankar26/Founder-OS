@@ -1,15 +1,15 @@
 import { Schema } from "mongoose";
-import type { RecordId } from "../../common/utils/record-validation.ts";
-import { ledgerSchema } from "../accounts/account.model.ts";
-import type { ResourceState } from "./organization.validation.ts";
-import type { ExpenseDraft } from "../expenses/expense-submission.service.ts";
+import type { RecordId } from "../../common/utils/record-validation.js";
+import { ledgerSchema } from "../accounts/account.model.js";
+import type { ResourceState } from "./organization.validation.js";
+import type { ExpenseDraft } from "../expenses/expense-submission.service.js";
 
-import type { WorkflowState } from "../workflows/workflow.validation.ts";
-import type { AutomationState } from "../workflows/automation.validation.ts";
+import type { WorkflowState } from "../workflows/workflow.validation.js";
+import type { AutomationState } from "../workflows/automation.validation.js";
 
 export type Member = {
-  hrProfile?: import("../../routes/hr.routes.ts").HrProfile;
-  hrDocuments?: import("../../routes/hr-documents.ts").DocumentInfo[];
+  hrProfile?: import("../../routes/hr.routes.js").HrProfile;
+  hrDocuments?: import("../../routes/hr-documents.js").DocumentInfo[];
   hrHistory?: { at: string; actor: string; detail: string }[];
   id: RecordId;
   userId?: string;
@@ -37,24 +37,24 @@ export type Member = {
 };
 
 export type Organization = {
-  hr?: import("../../routes/hr.routes.ts").HrRecord[];
+  hr?: import("../../routes/hr.routes.js").HrRecord[];
   departments?: { name: string; code?: string; description: string; head: string; created: string; archived: boolean }[];
   designations?: { name: string; code?: string; description: string; department: string; level: string; active: boolean }[];
   shiftAssignments?: {day:string;employee:string;shiftId:string|null;at:string;actor:string}[];
-  shifts?: import("../../routes/hr.routes.ts").Shift[];
-  salaryAssignments?: import("../../routes/hr.routes.ts").SalaryAssignment[];
-  salaryStructures?: import("../../routes/hr.routes.ts").SalaryStructure[];
-  statutory?: import("../../routes/hr.routes.ts").Statutory[];
+  shifts?: import("../../routes/hr.routes.js").Shift[];
+  salaryAssignments?: import("../../routes/hr.routes.js").SalaryAssignment[];
+  salaryStructures?: import("../../routes/hr.routes.js").SalaryStructure[];
+  statutory?: import("../../routes/hr.routes.js").Statutory[];
   lifecycleSettings?: [string[],string[]];
-  onboardingTemplates?: import("../../routes/hr.routes.ts").OnboardingTemplate[];
-  offers?: import("../../routes/hr.routes.ts").Offer[];
-  candidates?: import("../../routes/hr.routes.ts").Candidate[];
-  payrollRuns?: import("../../routes/hr.routes.ts").PayrollRun[];
+  onboardingTemplates?: import("../../routes/hr.routes.js").OnboardingTemplate[];
+  offers?: import("../../routes/hr.routes.js").Offer[];
+  candidates?: import("../../routes/hr.routes.js").Candidate[];
+  payrollRuns?: import("../../routes/hr.routes.js").PayrollRun[];
   payrollDeductions?: Record<string,number>;
-  leavePolicies?: import("../../routes/hr.routes.ts").LeavePolicy[];
-  leaveTypes?: import("../../routes/hr.routes.ts").LeaveType[];
-  leaveAllocations?: import("../../routes/hr.routes.ts").LeaveAllocation[];
-  hrTeams?: import("../../routes/hr.routes.ts").HrTeam[];
+  leavePolicies?: import("../../routes/hr.routes.js").LeavePolicy[];
+  leaveTypes?: import("../../routes/hr.routes.js").LeaveType[];
+  leaveAllocations?: import("../../routes/hr.routes.js").LeaveAllocation[];
+  hrTeams?: import("../../routes/hr.routes.js").HrTeam[];
   aiAudit?: { actionId: string; user: string; tool: string; recordId: string; at: string }[];
   _id: string;
   ownerId: string;

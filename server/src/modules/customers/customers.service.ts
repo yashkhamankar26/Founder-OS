@@ -1,4 +1,4 @@
-import type { CustomerRecord } from "./customers.validation.ts";
+import type { CustomerRecord } from "./customers.validation.js";
 
 export function dateNewCustomers(customers: CustomerRecord[], previous: CustomerRecord[]) {
   const savedDates = new Map(previous.map((customer) => [String(customer.id), customer.createdAt]));

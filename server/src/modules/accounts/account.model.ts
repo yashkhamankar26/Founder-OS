@@ -1,5 +1,5 @@
 import { Schema } from "mongoose";
-import { accountKinds, type Account, type Ledger, type Movement } from "./accounts.validation.ts";
+import { accountKinds, type Account, type Ledger, type Movement } from "./accounts.validation.js";
 
 const accountSchema = new Schema<Account>({
   id: { type: Schema.Types.Mixed, required: true },

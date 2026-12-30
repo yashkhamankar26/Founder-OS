@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { monetary, records, title } from "../../common/utils/record-validation.ts";
+import { monetary, records, title } from "../../common/utils/record-validation.js";
 
 export const accountKinds = ["Bank", "Petty Cash", "Wallet", "Fixed Deposit"] as const;
 const accountsSchema = records({ name: title, balance: monetary, kind: z.enum(accountKinds), openingBalanceDate: z.iso.date().optional(), balanceUpdatedAt: z.iso.datetime().optional() });

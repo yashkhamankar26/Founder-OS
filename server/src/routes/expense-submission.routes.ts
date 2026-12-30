@@ -1,10 +1,10 @@
 import express, { type Router } from "express";
-import { requirePermission } from "../common/middleware/require-permission.ts";
-import type { Database } from "../config/database.ts";
-import type { ServerConfig } from "../config/env.ts";
-import { createExpenseSubmissionController } from "../controller/expense-submission.controller.ts";
-import type { SendMail } from "../infrastructure/email/mailer.ts";
-import { expenseSubmissionJsonLimit } from "../modules/expenses/expense-submission.validation.ts";
+import { requirePermission } from "../common/middleware/require-permission.js";
+import type { Database } from "../config/database.js";
+import type { ServerConfig } from "../config/env.js";
+import { createExpenseSubmissionController } from "../controller/expense-submission.controller.js";
+import type { SendMail } from "../infrastructure/email/mailer.js";
+import { expenseSubmissionJsonLimit } from "../modules/expenses/expense-submission.validation.js";
 
 export function mountExpenseSubmissionRoutes(
   router: Router,

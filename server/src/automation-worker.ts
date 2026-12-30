@@ -1,6 +1,6 @@
-import { connectDatabase } from "./config/database.ts";
-import { readConfig } from "./config/env.ts";
-import { runAutomations } from "./modules/workflows/automation.service.ts";
+import { connectDatabase } from "./config/database.js";
+import { readConfig } from "./config/env.js";
+import { runAutomations } from "./modules/workflows/automation.service.js";
 
 const db = await connectDatabase(readConfig());
 let stopping = false;

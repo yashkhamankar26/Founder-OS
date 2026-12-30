@@ -1,10 +1,10 @@
-import type { Database } from "../../config/database.ts";
-import { conflict } from "../../common/errors/app-error.ts";
-import { customRole, memberRole } from "../access/access.service.ts";
-import type { User } from "../users/user.model.ts";
-import type { Member, Organization } from "./organization.model.ts";
-import type { OrganizationDetails, ResourceState } from "./organization.validation.ts";
-import { enqueueAutomationChanges } from "../workflows/automation.service.ts";
+import type { Database } from "../../config/database.js";
+import { conflict } from "../../common/errors/app-error.js";
+import { customRole, memberRole } from "../access/access.service.js";
+import type { User } from "../users/user.model.js";
+import type { Member, Organization } from "./organization.model.js";
+import type { OrganizationDetails, ResourceState } from "./organization.validation.js";
+import { enqueueAutomationChanges } from "../workflows/automation.service.js";
 
 export function publicWorkspace(workspace: Pick<Organization, "_id" | "name"> & { state?: Pick<ResourceState, "roles"> }, member: Member) {
   const access = memberRole(member.role);

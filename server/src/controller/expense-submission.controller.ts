@@ -1,25 +1,25 @@
 import type { RequestHandler } from "express";
 import { z } from "zod";
-import { conflict, denied, missing } from "../common/errors/app-error.ts";
-import { parse } from "../common/middleware/validate-request.ts";
-import { reply } from "../common/utils/reply.ts";
-import type { Database } from "../config/database.ts";
-import type { ServerConfig } from "../config/env.ts";
-import type { SendMail } from "../infrastructure/email/mailer.ts";
-import { allowsResource, memberRole } from "../modules/access/access.service.ts";
-import { resources } from "../modules/organizations/organization.validation.ts";
-import { readExpenseReceipt } from "../modules/expenses/expense-receipts.service.ts";
-import { scopedExpenses } from "../modules/expenses/expenses.service.ts";
-import { updateState } from "../modules/organizations/organization-state.service.ts";
-import type { Member, Organization } from "../modules/organizations/organization.model.ts";
-import { employeeInbox } from "../modules/notifications/employee-inbox.service.ts";
-import { settledExpensePayment } from "../modules/workflows/financial-position.ts";
+import { conflict, denied, missing } from "../common/errors/app-error.js";
+import { parse } from "../common/middleware/validate-request.js";
+import { reply } from "../common/utils/reply.js";
+import type { Database } from "../config/database.js";
+import type { ServerConfig } from "../config/env.js";
+import type { SendMail } from "../infrastructure/email/mailer.js";
+import { allowsResource, memberRole } from "../modules/access/access.service.js";
+import { resources } from "../modules/organizations/organization.validation.js";
+import { readExpenseReceipt } from "../modules/expenses/expense-receipts.service.js";
+import { scopedExpenses } from "../modules/expenses/expenses.service.js";
+import { updateState } from "../modules/organizations/organization-state.service.js";
+import type { Member, Organization } from "../modules/organizations/organization.model.js";
+import { employeeInbox } from "../modules/notifications/employee-inbox.service.js";
+import { settledExpensePayment } from "../modules/workflows/financial-position.js";
 import {
   saveExpenseDraft,
   submitEmployeeExpense,
   viewExpenseDraft,
-} from "../modules/expenses/expense-submission.service.ts";
-import { draftInput, submissionInput } from "../modules/expenses/expense-submission.validation.ts";
+} from "../modules/expenses/expense-submission.service.js";
+import { draftInput, submissionInput } from "../modules/expenses/expense-submission.validation.js";
 
 export function createExpenseSubmissionController(db: Database, config: ServerConfig, sendMail: SendMail) {
   const getDraft: RequestHandler = (req, res) => {

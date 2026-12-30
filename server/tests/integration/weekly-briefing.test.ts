@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createFixture } from "./fixtures.ts";
+import { createFixture } from "./fixtures.js";
 
 test("the owner workspace snapshot summarizes the last seven days of completed transactions", async (t) => {
   const { register } = await createFixture(t);

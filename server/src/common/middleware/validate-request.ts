@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { bad } from "../errors/app-error.ts";
+import { bad } from "../errors/app-error.js";
 
 export function parse<Schema extends z.ZodType>(schema: Schema, input: unknown): z.output<Schema> {
   const result = schema.safeParse(input);

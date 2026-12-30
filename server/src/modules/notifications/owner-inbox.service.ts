@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
-import { conflict, missing } from "../../common/errors/app-error.ts";
-import { todayInWorkspace, workspaceTimestamp } from "../../common/utils/workspace-date.ts";
-import type { Database } from "../../config/database.ts";
-import { invoicePosition } from "../workflows/financial-position.ts";
-import type { Expense } from "../expenses/expenses.validation.ts";
-import { describeExpenseReceipt } from "../expenses/expense-receipts.service.ts";
-import type { Member, Organization } from "../organizations/organization.model.ts";
+import { conflict, missing } from "../../common/errors/app-error.js";
+import { todayInWorkspace, workspaceTimestamp } from "../../common/utils/workspace-date.js";
+import type { Database } from "../../config/database.js";
+import { invoicePosition } from "../workflows/financial-position.js";
+import type { Expense } from "../expenses/expenses.validation.js";
+import { describeExpenseReceipt } from "../expenses/expense-receipts.service.js";
+import type { Member, Organization } from "../organizations/organization.model.js";
 
 const feedLimit = 200;
 const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });

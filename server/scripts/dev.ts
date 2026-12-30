@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { z } from "zod";
-import { readConfig } from "../src/config/env.ts";
+import { readConfig } from "../src/config/env.js";
 
 async function portAvailable(host: string, port: number) {
   const probe = createServer();
@@ -50,7 +50,7 @@ async function dev() {
   }
 
   const watcher = spawn(process.execPath, [
-    "--experimental-strip-types", "--env-file-if-exists=.env", "--watch", "src/server.ts",
+    "--experimental-strip-types", "--env-file-if-exists=.env", "--watch", "src/server.js",
   ], { stdio: "inherit" });
   const stop = (signal: NodeJS.Signals) => watcher.kill(signal);
   process.once("SIGINT", stop);

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { generalObject, records } from "../../common/utils/record-validation.ts";
+import { generalObject, records } from "../../common/utils/record-validation.js";
 
 export const notificationsSchema = z.object({ items: records({}), preferences: z.array(generalObject).max(50) }).strict();
 

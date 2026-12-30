@@ -1,18 +1,18 @@
 ﻿import { createHmac } from "node:crypto";
 import { z } from "zod";
-import { bad, conflict, denied, missing } from "../../common/errors/app-error.ts";
-import { minor } from "../../common/utils/money.ts";
-import { todayInWorkspace } from "../../common/utils/workspace-date.ts";
-import type { Database } from "../../config/database.ts";
-import type { ServerConfig } from "../../config/env.ts";
-import type { SendMail } from "../../infrastructure/email/mailer.ts";
-import { allowsResource, memberRole } from "../access/access.service.ts";
-import type { Member, Organization } from "../organizations/organization.model.ts";
-import { updateState } from "../organizations/organization-state.service.ts";
-import { resources } from "../organizations/organization.validation.ts";
-import { cashFlow, expensePaidMinor, forecast, invoicePayments, invoicePosition, paidMinor, recordDay, recurringDate, shift } from "./financial-position.ts";
-import { addActivity, saveWorkflow, workflow } from "./workflow-state.ts";
-import type { reminderDraft, WorkflowAction } from "./workflow.validation.ts";
+import { bad, conflict, denied, missing } from "../../common/errors/app-error.js";
+import { minor } from "../../common/utils/money.js";
+import { todayInWorkspace } from "../../common/utils/workspace-date.js";
+import type { Database } from "../../config/database.js";
+import type { ServerConfig } from "../../config/env.js";
+import type { SendMail } from "../../infrastructure/email/mailer.js";
+import { allowsResource, memberRole } from "../access/access.service.js";
+import type { Member, Organization } from "../organizations/organization.model.js";
+import { updateState } from "../organizations/organization-state.service.js";
+import { resources } from "../organizations/organization.validation.js";
+import { cashFlow, expensePaidMinor, forecast, invoicePayments, invoicePosition, paidMinor, recordDay, recurringDate, shift } from "./financial-position.js";
+import { addActivity, saveWorkflow, workflow } from "./workflow-state.js";
+import type { reminderDraft, WorkflowAction } from "./workflow.validation.js";
 
 const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 function recipient(workspace: Organization, invoice: { id: string | number; client: string; customerId?: unknown }) {

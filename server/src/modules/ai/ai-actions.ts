@@ -1,18 +1,18 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { title } from "../../common/utils/record-validation.ts";
-import { denied, conflict } from "../../common/errors/app-error.ts";
-import { allowsResource, memberRole } from "../access/access.service.ts";
-import { resources } from "../organizations/organization.validation.ts";
-import { viewExpenseDraft, saveExpenseDraft, submitEmployeeExpense } from "../expenses/expense-submission.service.ts";
-import { draftInput, submissionInput } from "../expenses/expense-submission.validation.ts";
-import type { Database } from "../../config/database.ts";
-import type { ServerConfig } from "../../config/env.ts";
-import type { SendMail } from "../../infrastructure/email/mailer.ts";
-import { memberLabel } from "../memberships/memberships.service.ts";
-import { completeOnboardingItem } from "../workflows/automation.service.ts";
-import { defaultSettings, rolePolicy } from "./ai-settings.ts";
-import type { Context, Tool, ToolResult } from "./ai-tools.ts";
+import { title } from "../../common/utils/record-validation.js";
+import { denied, conflict } from "../../common/errors/app-error.js";
+import { allowsResource, memberRole } from "../access/access.service.js";
+import { resources } from "../organizations/organization.validation.js";
+import { viewExpenseDraft, saveExpenseDraft, submitEmployeeExpense } from "../expenses/expense-submission.service.js";
+import { draftInput, submissionInput } from "../expenses/expense-submission.validation.js";
+import type { Database } from "../../config/database.js";
+import type { ServerConfig } from "../../config/env.js";
+import type { SendMail } from "../../infrastructure/email/mailer.js";
+import { memberLabel } from "../memberships/memberships.service.js";
+import { completeOnboardingItem } from "../workflows/automation.service.js";
+import { defaultSettings, rolePolicy } from "./ai-settings.js";
+import type { Context, Tool, ToolResult } from "./ai-tools.js";
 
 export type Action = {
   id: string; name: string; args: Record<string, unknown>; createdAt: string; expiresAt: string;

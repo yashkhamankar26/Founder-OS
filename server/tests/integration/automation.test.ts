@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { localAutomationTime, runAutomations } from "../../src/modules/workflows/automation.service.ts";
-import { createFixture } from "./fixtures.ts";
+import { localAutomationTime, runAutomations } from "../../src/modules/workflows/automation.service.js";
+import { createFixture } from "./fixtures.js";
 
 const utc = "UTC";
 const everyDay = [0, 1, 2, 3, 4, 5, 6];

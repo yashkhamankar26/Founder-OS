@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
-import { businessTools } from "../../src/modules/ai/ai-tools.ts";
-import { todayInWorkspace } from "../../src/common/utils/workspace-date.ts";
-import { createFixture } from "./fixtures.ts";
+import { businessTools } from "../../src/modules/ai/ai-tools.js";
+import { todayInWorkspace } from "../../src/common/utils/workspace-date.js";
+import { createFixture } from "./fixtures.js";
 
 test("Gemini receives scoped directory and business facts from MongoDB", async t => {
   const { register, db } = await createFixture(t);

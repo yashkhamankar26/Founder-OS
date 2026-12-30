@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import type { Request, RequestHandler } from "express";
-import type { Database, Session } from "../../config/database.ts";
-import type { User } from "../../modules/users/user.model.ts";
-import { unauthorized } from "../errors/app-error.ts";
+import type { Database, Session } from "../../config/database.js";
+import type { User } from "../../modules/users/user.model.js";
+import { unauthorized } from "../errors/app-error.js";
 
 export const cookieName = "founder_os_session";
 export const digest = (value: string) => createHash("sha256").update(value).digest("hex");

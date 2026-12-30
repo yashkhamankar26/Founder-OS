@@ -1,6 +1,6 @@
-import type { Member, Organization } from "../organizations/organization.model.ts";
-import type { ResourceKey } from "../organizations/organization.validation.ts";
-import type { CustomRole, RoleAccess, RoleModule } from "./roles.validation.ts";
+import type { Member, Organization } from "../organizations/organization.model.js";
+import type { ResourceKey } from "../organizations/organization.validation.js";
+import type { CustomRole, RoleAccess, RoleModule } from "./roles.validation.js";
 
 export type Role = "owner" | "admin" | "finance" | "finance_viewer" | "employee";
 

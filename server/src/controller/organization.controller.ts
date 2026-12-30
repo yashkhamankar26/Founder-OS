@@ -1,19 +1,19 @@
 import type { RequestHandler } from "express";
-import { conflict, denied, missing } from "../common/errors/app-error.ts";
-import { parse } from "../common/middleware/validate-request.ts";
-import { reply } from "../common/utils/reply.ts";
-import type { Database } from "../config/database.ts";
-import type { ServerConfig } from "../config/env.ts";
-import type { SendMail } from "../infrastructure/email/mailer.ts";
-import { allowsResource } from "../modules/access/access.service.ts";
-import { readExpenseReceipt } from "../modules/expenses/expense-receipts.service.ts";
-import { resendInvitation } from "../modules/memberships/memberships.service.ts";
-import { addReadNotifications, markOwnerNotificationsRead, notificationExpense, ownerInbox } from "../modules/notifications/owner-inbox.service.ts";
-import { ownerNotificationId, ownerNotificationReview, ownerNotificationsRead } from "../modules/notifications/notifications.validation.ts";
-import { describeAccess, updateState, viewResource, workspaceSnapshot } from "../modules/organizations/organization-state.service.ts";
-import { publicWorkspace } from "../modules/organizations/organization.service.ts";
-import { organizationLogo, patchInput, resourceKey, resources } from "../modules/organizations/organization.validation.ts";
-import { canUseReport, reportCsv } from "../modules/reports/reports.service.ts";
+import { conflict, denied, missing } from "../common/errors/app-error.js";
+import { parse } from "../common/middleware/validate-request.js";
+import { reply } from "../common/utils/reply.js";
+import type { Database } from "../config/database.js";
+import type { ServerConfig } from "../config/env.js";
+import type { SendMail } from "../infrastructure/email/mailer.js";
+import { allowsResource } from "../modules/access/access.service.js";
+import { readExpenseReceipt } from "../modules/expenses/expense-receipts.service.js";
+import { resendInvitation } from "../modules/memberships/memberships.service.js";
+import { addReadNotifications, markOwnerNotificationsRead, notificationExpense, ownerInbox } from "../modules/notifications/owner-inbox.service.js";
+import { ownerNotificationId, ownerNotificationReview, ownerNotificationsRead } from "../modules/notifications/notifications.validation.js";
+import { describeAccess, updateState, viewResource, workspaceSnapshot } from "../modules/organizations/organization-state.service.js";
+import { publicWorkspace } from "../modules/organizations/organization.service.js";
+import { organizationLogo, patchInput, resourceKey, resources } from "../modules/organizations/organization.validation.js";
+import { canUseReport, reportCsv } from "../modules/reports/reports.service.js";
 
 export function createOrganizationController(db: Database, config: ServerConfig, sendMail: SendMail) {
   const getOrganization: RequestHandler = (req, res) => {

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import type { Database } from "../config/database.ts";
+import type { Database } from "../config/database.js";
 import { health, readiness } from "../controller/health.controller.js";
 
 export function healthRoutes(db: Database) {

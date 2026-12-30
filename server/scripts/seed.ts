@@ -1,10 +1,10 @@
 import { pathToFileURL } from "node:url";
-import { conflict, missing } from "../src/common/errors/app-error.ts";
-import { parse } from "../src/common/middleware/validate-request.ts";
-import { connectDatabase, type Database } from "../src/config/database.ts";
-import { readConfig } from "../src/config/env.ts";
-import { customersSchema } from "../src/modules/customers/customers.validation.ts";
-import { organizationId } from "../src/modules/organizations/organization.validation.ts";
+import { conflict, missing } from "../src/common/errors/app-error.js";
+import { parse } from "../src/common/middleware/validate-request.js";
+import { connectDatabase, type Database } from "../src/config/database.js";
+import { readConfig } from "../src/config/env.js";
+import { customersSchema } from "../src/modules/customers/customers.validation.js";
+import { organizationId } from "../src/modules/organizations/organization.validation.js";
 
 const sampleCustomers = customersSchema.parse([{
   id: "SEED-CUSTOMER-1", company: "Sample Customer", contact: "Demo Contact", email: "",

@@ -8,16 +8,16 @@ import {
 import { promisify } from "node:util";
 import type { Request, RequestHandler } from "express";
 import { z } from "zod";
-import { bad, HttpError, unauthorized } from "../common/errors/app-error.ts";
-import { cookieName, digest, readCookie } from "../common/middleware/authenticate.ts";
-import { parse } from "../common/middleware/validate-request.ts";
-import { reply } from "../common/utils/reply.ts";
-import type { Database } from "../config/database.ts";
-import type { ServerConfig } from "../config/env.ts";
-import type { SendMail } from "../infrastructure/email/mailer.ts";
-import { createOwnerWorkspace, hasWorkspaceAccess, openWorkspaces } from "../modules/organizations/organization.service.ts";
-import { organizationDetails, organizationId } from "../modules/organizations/organization.validation.ts";
-import { publicUser, type OtpPurpose, type User } from "../modules/users/user.model.ts";
+import { bad, HttpError, unauthorized } from "../common/errors/app-error.js";
+import { cookieName, digest, readCookie } from "../common/middleware/authenticate.js";
+import { parse } from "../common/middleware/validate-request.js";
+import { reply } from "../common/utils/reply.js";
+import type { Database } from "../config/database.js";
+import type { ServerConfig } from "../config/env.js";
+import type { SendMail } from "../infrastructure/email/mailer.js";
+import { createOwnerWorkspace, hasWorkspaceAccess, openWorkspaces } from "../modules/organizations/organization.service.js";
+import { organizationDetails, organizationId } from "../modules/organizations/organization.validation.js";
+import { publicUser, type OtpPurpose, type User } from "../modules/users/user.model.js";
 
 const scrypt = promisify(derive);
 const registrationName = "founder_os_registration";

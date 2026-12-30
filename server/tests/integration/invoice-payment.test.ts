@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createFixture } from "./fixtures.ts";
+import { createFixture } from "./fixtures.js";
 
 test("invoice payments cannot exceed the invoice amount", async (t) => {
   const { register } = await createFixture(t);

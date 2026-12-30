@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { bad } from "../../common/errors/app-error.ts";
+import { bad } from "../../common/errors/app-error.js";
 
 export const roleModules = ["finances", "invoices", "expenses", "team", "reports", "settings"] as const;
 export type RoleModule = (typeof roleModules)[number];

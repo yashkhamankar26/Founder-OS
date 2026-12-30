@@ -1,9 +1,9 @@
 ﻿import { randomUUID } from "node:crypto";
 import { BSON } from "mongodb";
-import { conflict, HttpError } from "../../common/errors/app-error.ts";
-import type { Database } from "../../config/database.ts";
-import type { Member, Organization } from "../organizations/organization.model.ts";
-import type { WorkflowState } from "./workflow.validation.ts";
+import { conflict, HttpError } from "../../common/errors/app-error.js";
+import type { Database } from "../../config/database.js";
+import type { Member, Organization } from "../organizations/organization.model.js";
+import type { WorkflowState } from "./workflow.validation.js";
 
 export function workflow(workspace: Organization) {
   return workspace.workflow ??= { setup: {}, obligations: [], scenarios: [], followUps: [], reminders: [], payments: [], imports: [], activity: [] };
