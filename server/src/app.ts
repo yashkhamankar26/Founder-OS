@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import express from "express";
-import helmet from "helmet";
+import * as helmetModule from "helmet";
+const helmet = (helmetModule as any).default ?? helmetModule;
 import { denied, missing } from "./common/errors/app-error.ts";
 import { errorHandler } from "./common/middleware/error-handler.ts";
 import type { Database } from "./config/database.ts";
