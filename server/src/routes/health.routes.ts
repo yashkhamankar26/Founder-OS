@@ -1,6 +1,6 @@
 import { Router } from "express";
 import type { Database } from "../config/database.ts";
-import { health, readiness } from "../controller/health.controller.ts";
+import { health, readiness } from "../controller/health.controller.js";
 
 export function healthRoutes(db: Database) {
   const router = Router();
