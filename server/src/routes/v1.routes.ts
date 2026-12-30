@@ -1,10 +1,10 @@
 import express, { Router } from "express";
-import { authenticate } from "../common/middleware/authenticate.ts";
+import { authenticate } from "../common/middleware/authenticate.js";
 import type { Database } from "../config/database.ts";
 import type { ServerConfig } from "../config/env.ts";
 import type { SendMail } from "../infrastructure/email/mailer.ts";
-import { authRoutes } from "./auth.routes.ts";
-import { organizationRoutes } from "./organization.routes.ts";
+import { authRoutes } from "./auth.routes.js";
+import { organizationRoutes } from "./organization.routes.js";
 
 export function v1Routes(db: Database, config: ServerConfig, sendMail: SendMail) {
   const router = Router();
