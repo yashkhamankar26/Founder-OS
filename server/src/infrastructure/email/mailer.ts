@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import nodemailer, { type SendMailOptions } from "nodemailer";
 import type { ServerConfig } from "../../config/env.ts";
-import { HttpError } from "../../common/errors/app-error.ts";
+import { HttpError } from "../../common/errors/app-error.js";
 
 export type SendMail = (to: string, subject: string, text: string, attachments?: SendMailOptions["attachments"]) => Promise<void>;
 
